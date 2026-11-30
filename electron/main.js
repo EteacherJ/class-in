@@ -655,7 +655,17 @@ function showMiniWindow() {
   pinMiniOnTop();
   startMiniTopGuard();
 }
-function restoreFromMini() {
+async function restoreFromMini() {
+  // 🖥 접힌 아이콘을 다른 모니터로 옮겨 두었으면, 대시보드도 그 모니터에서 펼쳐져요
+  if (miniWindow && !miniWindow.isDestroyed() && mainWindow && !mainWindow.isDestroyed()) {
+    try {
+      const target = screen.getDisplayMatching(miniWindow.getBounds());
+      const cur = screen.getDisplayMatching(mainWindow.isMaximized() ? mainWindow.getNormalBounds() : mainWindow.getBounds());
+      if (target.id !== cur.id) await moveWindowToDisplay(mainWindow, target);
+    } catch (e) {
+      log.warn('펼칠 모니터로 옮기기 실패:', e && e.message);
+    }
+  }
   // 미니 문 위치(큰 창 기준 좌표)를 알려 주면 그 자리에서 대시보드가 펼쳐져 나옴
   let from = null;
   if (miniWindow && !miniWindow.isDestroyed() && mainWindow && !mainWindow.isDestroyed()) {
@@ -980,10 +990,89 @@ app.on('web-contents-created', (_event, contents) => {
 });
 
 // 🖥️ 메인 윈도우 생성 함수
+// 🪟 메인 창: 마지막 위치 · 크기 · 최대화를 기억해서 그 모니터에서 다시 열어요 (모니터가 빠졌으면 기본 모니터)
+const mainStateFile = () => path.join(app.getPath('userData'), 'main-window.json');
+function readMainState() {
+  try {
+    const st = JSON.parse(fs.readFileSync(mainStateFile(), 'utf8'));
+    const b = st && st.bounds;
+    if (!b || !(b.width >= 800) || !(b.height >= 500)) return null;
+    // 저장된 자리가 지금 연결된 모니터 안에 들어올 때만 그대로 써요
+    const d = screen.getDisplayMatching(b);
+    const wa = d.workArea;
+    const visible = b.x + b.width > wa.x + 80 && b.x < wa.x + wa.width - 80 && b.y >= wa.y - 40 && b.y < wa.y + wa.height - 80;
+    if (!visible) return null;
+    return { bounds: { x: b.x, y: b.y, width: Math.min(b.width, wa.width), height: Math.min(b.height, wa.height) }, maximized: !!st.maximized };
+  } catch {
+    return null;
+  }
+}
+function rememberMainWindow(win) {
+  let t = null;
+  const save = () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      try {
+        if (!win || win.isDestroyed() || win.isMinimized() || win.isFullScreen() || !win.isVisible()) return;
+        const bounds = win.isMaximized() ? win.getNormalBounds() : win.getBounds();
+        fs.writeFileSync(mainStateFile(), JSON.stringify({ bounds, maximized: win.isMaximized() }));
+      } catch {}
+    }, 400);
+  };
+  win.on('moved', save);
+  win.on('resized', save);
+  win.on('move', save);
+  win.on('resize', save);
+  win.on('maximize', save);
+  win.on('unmaximize', save);
+  win.on('close', save);
+}
+/** 창을 다른 모니터로 옮겨요 (크기 비율 · 최대화 · 전체 화면 유지) */
+async function moveWindowToDisplay(win, target) {
+  if (!win || win.isDestroyed() || !target) return;
+  const cur = screen.getDisplayMatching(win.getBounds());
+  if (cur.id === target.id) return;
+  const wasFull = win.isFullScreen();
+  const wasMax = win.isMaximized();
+  if (wasFull) {
+    await new Promise((res) => {
+      win.once('leave-full-screen', res);
+      win.setFullScreen(false);
+      setTimeout(res, 1500);
+    });
+  }
+  if (wasMax) win.unmaximize();
+  const b = win.isMaximized() ? win.getNormalBounds() : win.getBounds();
+  const from = cur.workArea;
+  const wa = target.workArea;
+  // 원래 모니터에서의 상대 위치를 새 모니터에서도 비슷하게
+  const width = Math.min(b.width, wa.width);
+  const height = Math.min(b.height, wa.height);
+  const rx = from.width > b.width ? (b.x - from.x) / (from.width - b.width) : 0.5;
+  const ry = from.height > b.height ? (b.y - from.y) / (from.height - b.height) : 0.5;
+  const x = Math.round(wa.x + Math.max(0, Math.min(1, rx)) * (wa.width - width));
+  const y = Math.round(wa.y + Math.max(0, Math.min(1, ry)) * (wa.height - height));
+  win.setBounds({ x, y, width, height });
+  if (wasMax) win.maximize();
+  if (wasFull) setTimeout(() => !win.isDestroyed() && win.setFullScreen(true), 350);
+}
+ipcMain.handle('main-next-display', async (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win) return { ok: false };
+  const displays = screen.getAllDisplays();
+  if (displays.length < 2) return { ok: false, count: displays.length };
+  const cur = screen.getDisplayMatching(win.getBounds());
+  const idx = Math.max(0, displays.findIndex((d) => d.id === cur.id));
+  await moveWindowToDisplay(win, displays[(idx + 1) % displays.length]);
+  return { ok: true, count: displays.length, index: (idx + 1) % displays.length };
+});
+
 async function createWindow() {
+  const savedMain = readMainState();
   mainWindow = new BrowserWindow({
-    width: 1920,
-    height: 1080,
+    width: savedMain ? savedMain.bounds.width : 1920,
+    height: savedMain ? savedMain.bounds.height : 1080,
+    ...(savedMain ? { x: savedMain.bounds.x, y: savedMain.bounds.y } : {}),
     minWidth: 1024,
     minHeight: 700,
     title: IS_PREVIEW ? 'Class in (미리보기)' : 'Class in',
@@ -998,6 +1087,9 @@ async function createWindow() {
     trafficLightPosition: { x: 16, y: 16 },
     webPreferences: { ...SECURE_WEB_PREFERENCES, backgroundThrottling: false },
   });
+
+  if (savedMain && savedMain.maximized) mainWindow.maximize();
+  rememberMainWindow(mainWindow);
 
   // 미리보기 창은 제목에 '(미리보기)'를 유지해 설치된 앱과 구분
   if (IS_PREVIEW) mainWindow.on('page-title-updated', (e) => e.preventDefault());

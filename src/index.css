@@ -6296,3 +6296,17 @@ html.dashboard-collapsed [data-lock-screen] { display: none; }
 .sb-score, .sb-card.is-big .sb-score { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(32px, min(46cqh, 34cqw), 220px); line-height: .95; }
 .sb-btns { flex: none; }
 .sb-btns button { font-size: clamp(15px, min(10cqh, 6cqw), 32px); padding: clamp(4px, 2.6cqh, 12px) 0; border-radius: clamp(10px, 3cqh, 16px); }
+
+/* 🖥 보조화면 꽉 채우기 (v1.1.58): 아침 화면 — 좌석·모둠처럼 남는 세로 공간까지 칸들이 늘어나요 */
+.dm-autofit-inner.is-fill { display: flex; flex-direction: column; }
+.dm-autofit-inner.is-fill > .dm-morning { flex: 1 1 auto; min-height: 0; margin-bottom: 0 !important; padding-bottom: 8px; }
+.dm-autofit-inner.is-fill .dm-morning-grid { flex: 3 1 auto; align-items: stretch; }
+.dm-autofit-inner.is-fill .dm-mnotice { flex: 2 1 auto; }
+
+/* 🏆 대진표 — 폭 1500px 상자를 풀고 화면 높이 · 폭을 꽉 채워요 */
+.gb { max-width: none; height: auto; flex: 1 1 0; min-height: 0; max-height: 100%; padding: 4px 6px; }
+
+/* 🪟 맥 앱: 맨 위 얇은 띠를 잡고 끌어 창 옮기기 (신호등 단추 오른쪽부터) */
+.cl-win-drag { position: fixed; top: 0; left: 84px; right: 0; height: 12px; z-index: 2147483000; -webkit-app-region: drag; app-region: drag; }
+.cl-win-drag i { position: absolute; left: 50%; top: 3px; width: 64px; height: 5px; margin-left: -32px; border-radius: 999px; background: rgba(100,116,139,.35); pointer-events: none; }
+html.dashboard-collapsed .cl-win-drag { display: none; }

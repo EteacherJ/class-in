@@ -16,12 +16,14 @@ interface Props {
   minZoom?: number;
   /** 내용 폭이 기준 폭의 몇 배까지 넓어져도 되는지 */
   maxStretch?: number;
+  /** 세로도 꽉 채우기: 배율을 정한 뒤 남는 세로 공간만큼 안쪽 높이를 늘려요 (안쪽이 flex 세로 배치면 칸들이 같이 커져요) */
+  fillHeight?: boolean;
   children: React.ReactNode;
   className?: string;
   'data-testid'?: string;
 }
 
-export const AutoFitStage: React.FC<Props> = ({ base, max = 2, minZoom = 0.5, maxStretch = 1.6, children, className = '', ...rest }) => {
+export const AutoFitStage: React.FC<Props> = ({ base, max = 2, minZoom = 0.5, maxStretch = 1.6, fillHeight = false, children, className = '', ...rest }) => {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
@@ -40,6 +42,7 @@ export const AutoFitStage: React.FC<Props> = ({ base, max = 2, minZoom = 0.5, ma
       const oh = outer.clientHeight;
       if (ow < 50 || oh < 50) return;
       busy = true;
+      if (fillHeight) inner.style.minHeight = '';
       let z = Math.min(max, ow / base);
       let w = ow / z;
       let h = 0;
@@ -54,6 +57,7 @@ export const AutoFitStage: React.FC<Props> = ({ base, max = 2, minZoom = 0.5, ma
       }
       w = Math.min(base * maxStretch, ow / z);
       inner.style.width = `${w}px`;
+      if (fillHeight) inner.style.minHeight = `${Math.floor(oh / z)}px`;
       h = inner.offsetHeight;
       inner.style.transform = `scale(${z})`;
       box.style.width = `${w * z}px`;
@@ -86,12 +90,12 @@ export const AutoFitStage: React.FC<Props> = ({ base, max = 2, minZoom = 0.5, ma
       cancelAnimationFrame(raf);
       window.clearTimeout(t);
     };
-  }, [base, max, minZoom, maxStretch]);
+  }, [base, max, minZoom, maxStretch, fillHeight]);
 
   return (
     <div ref={outerRef} className={`dm-autofit ${className}`} {...rest}>
       <div ref={boxRef} className="dm-autofit-box">
-        <div ref={innerRef} className="dm-autofit-inner">
+        <div ref={innerRef} className={`dm-autofit-inner ${fillHeight ? 'is-fill' : ''}`}>
           {children}
         </div>
       </div>

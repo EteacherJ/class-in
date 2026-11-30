@@ -25,7 +25,7 @@ import {
   Laptop,
   Lock,
   Keyboard,
-  Minimize2,
+  Minimize2, MonitorUp,
 } from 'lucide-react';
 import { WeeklyWeatherHeader } from './WeeklyWeatherHeader';
 import { createPortal } from 'react-dom';
@@ -263,6 +263,8 @@ interface HeaderProps {
   /** ⌨️ 단축키 안내판 열기 */
   onOpenShortcuts?: () => void;
   onCollapseDashboard?: () => void;
+  /** 🖥 메인 창을 다음 모니터로 (모니터 2대 이상일 때) */
+  onMoveToNextDisplay?: () => void;
   onOpenStudentDisplay?: () => void;
   isStudentDisplayActive?: boolean;
   onLockScreen?: () => void;
@@ -288,6 +290,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSettings,
   onOpenShortcuts,
   onCollapseDashboard,
+  onMoveToNextDisplay,
   onOpenStudentDisplay,
   isStudentDisplayActive,
   onLockScreen,
@@ -1339,6 +1342,19 @@ export const Header: React.FC<HeaderProps> = ({
               {/* ⌨️ [단축키 안내] 버튼 */}
               {onOpenShortcuts && (
                 <div className="flex flex-col justify-center items-center gap-1.5 h-full shrink-0">
+                  {/* 🖥 [다른 모니터로] 버튼 (모니터 2대 이상) */}
+                  {onMoveToNextDisplay && (
+                    <button
+                      type="button"
+                      onClick={onMoveToNextDisplay}
+                      className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:bg-sky-950/50 dark:hover:bg-sky-900/70 dark:text-sky-300 border border-sky-400/40 shadow-xs flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+                      title="대시보드를 다른 모니터로 옮기기 (누를 때마다 다음 모니터로)"
+                      aria-label="다른 모니터로"
+                      data-move-display
+                    >
+                      <MonitorUp className="w-4 h-4" />
+                    </button>
+                  )}
                   {/* 🚪 [대시보드 접기] 버튼: 루미 문으로 쏙 → 바탕화면 미니 아이콘 */}
                   {onCollapseDashboard && (
                     <button

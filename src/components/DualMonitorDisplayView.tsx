@@ -6224,7 +6224,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
           const total = effectiveStudents.length;
           const pct = total ? Math.round((present / total) * 100) : 0;
           return (
-            <AutoFitStage base={1180} maxStretch={1.45} data-testid="fit-morning"><div className="dm-morning w-full animate-fade-in" data-dm-morning>
+            <AutoFitStage base={1180} maxStretch={3} fillHeight data-testid="fit-morning"><div className="dm-morning w-full animate-fade-in" data-dm-morning>
               {/* 1행: 날짜 · 시계(초) · 날씨 · 미세먼지 */}
               <div className="dm-morning-hero">
                 <div className="dm-morning-lumi">

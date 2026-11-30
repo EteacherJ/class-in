@@ -4475,6 +4475,39 @@ export default function App() {
   const [doorPoint, setDoorPoint] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const collapseEffect: 'portal' | 'genie' = config.collapseEffect === 'genie' ? 'genie' : 'portal';
   const miniApi = (window as any).electronAPI?.mini;
+  // 🪟 메인 창 다른 모니터로 (모니터가 2대 이상일 때만 단추가 보여요)
+  const winApi = (window as any).electronAPI?.win;
+  const [displayCount, setDisplayCount] = useState<number>(() => {
+    try {
+      return winApi?.displayCount?.() || 1;
+    } catch {
+      return 1;
+    }
+  });
+  useEffect(() => {
+    if (!winApi?.displayCount) return;
+    const re = () => {
+      try {
+        setDisplayCount(winApi.displayCount() || 1);
+      } catch {}
+    };
+    window.addEventListener('focus', re);
+    const t = window.setInterval(re, 15000);
+    return () => {
+      window.removeEventListener('focus', re);
+      clearInterval(t);
+    };
+  }, [winApi]);
+  const moveMainToNextDisplay = useCallback(async () => {
+    try {
+      const r = await winApi?.nextDisplay?.();
+      if (r && r.ok) showToastRef.current?.(`🖥 ${r.index + 1}번 모니터로 옮겼어요 (모니터 ${r.count}대)`);
+      else showToastRef.current?.('모니터가 1대만 연결돼 있어요');
+    } catch {}
+  }, [winApi]);
+  // 맥 앱은 창 제목 줄이 숨겨져 있어서, 맨 위 얇은 띠를 잡고 끌어 창을 옮겨요
+  const isMacApp = !!(window as any).electronAPI && /Mac/i.test(navigator.platform || navigator.userAgent);
+
   const collapseDashboard = useCallback(() => {
     if (collapsePhase !== 'none') return;
     const pt = { x: window.innerWidth - 70, y: 64 };
@@ -6794,6 +6827,7 @@ export default function App() {
         onToggleBoardType={handleToggleBoardType}
         onOpenShortcuts={() => setIsShortcutHelpOpen(true)}
         onCollapseDashboard={collapseDashboard}
+        onMoveToNextDisplay={winApi && displayCount >= 2 ? moveMainToNextDisplay : undefined}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenStudentDisplay={() => handleOpenDualMonitor('timer')}
         isStudentDisplayActive={isDualMonitorOpen}
@@ -7291,6 +7325,11 @@ export default function App() {
       {showIntro && <IntroSplash onStart={lockAfterIntro} onDone={() => setShowIntro(false)} />}
       <ShortcutHelpModal isOpen={isShortcutHelpOpen} onClose={() => setIsShortcutHelpOpen(false)} />
 
+      {isMacApp && (
+        <div className="cl-win-drag" aria-hidden title="끌어서 창 옮기기">
+          <i />
+        </div>
+      )}
       <GlossyLockScreen
         isLocked={isScreenLocked}
         onUnlock={() => {

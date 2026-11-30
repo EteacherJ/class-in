@@ -72,6 +72,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
   },
 
+  // 🪟 메인 창: 다른 모니터로 옮기기
+  win: {
+    nextDisplay: () => ipcRenderer.invoke('main-next-display'),
+    displayCount: () => {
+      try {
+        return Number(ipcRenderer.sendSync('seatdraw-display-count')) || 1;
+      } catch {
+        return 1;
+      }
+    },
+  },
+
   // 🚪 대시보드 접기 → 바탕화면 미니 루미 문
   mini: {
     enter: () => ipcRenderer.invoke('mini-enter'),
