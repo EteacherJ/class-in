@@ -24,6 +24,7 @@ import {
   Play,
   Laptop,
   Lock,
+  Move,
   Keyboard,
   Minimize2, MonitorUp,
 } from 'lucide-react';
@@ -265,6 +266,8 @@ interface HeaderProps {
   onCollapseDashboard?: () => void;
   /** 🖥 메인 창을 다음 모니터로 (모니터 2대 이상일 때) */
   onMoveToNextDisplay?: () => void;
+  /** 🖐 메인 창을 작게 줄여 끌어서 다른 모니터로 */
+  onStartMoveWindow?: (e: React.PointerEvent) => void;
   onOpenStudentDisplay?: () => void;
   isStudentDisplayActive?: boolean;
   onLockScreen?: () => void;
@@ -291,6 +294,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenShortcuts,
   onCollapseDashboard,
   onMoveToNextDisplay,
+  onStartMoveWindow,
   onOpenStudentDisplay,
   isStudentDisplayActive,
   onLockScreen,
@@ -1381,6 +1385,19 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* 🔒 [화면잠금] & 🎛️ [슬라이더 설정] 버튼: 세로 2단(위/아래) 콤팩트 재배치로 가로 공간 대폭 절약 */}
               <div className="flex flex-col justify-center items-center gap-1.5 h-full shrink-0">
+                {/* 맨 위: 🖐 창 끌어서 다른 모니터로 (누른 채 끌기 · 또는 한 번 누르고 옮긴 뒤 다시 누르기) */}
+                {onStartMoveWindow && (
+                  <button
+                    type="button"
+                    onPointerDown={onStartMoveWindow}
+                    className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:bg-amber-950/50 dark:hover:bg-amber-900/70 dark:text-amber-300 border border-amber-400/40 shadow-xs flex items-center justify-center cursor-grab active:cursor-grabbing transition-all active:scale-95 shrink-0 touch-none"
+                    title="창 옮기기: 누른 채로 끌면 창이 작게 줄어 따라와요. 원하는 모니터에서 손을 떼면 그 모니터에 원래 크기로 펼쳐져요. (한 번 누르고 옮긴 뒤 다시 눌러도 돼요 · Esc 취소)"
+                    aria-label="창을 끌어서 다른 모니터로 옮기기"
+                    data-move-window
+                  >
+                    <Move className="w-4 h-4" />
+                  </button>
+                )}
                 {/* 위단: 🔒 화면 잠금 아이콘 버튼 */}
                 {onLockScreen && (
                   <button

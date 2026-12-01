@@ -6401,3 +6401,12 @@ html[data-ui-skin="cyber-glossy"] .cl-fixed, html.dark .cl-fixed { --fx-bg: line
 .gb-start.is-skip { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
 .gb-drawbar-warn { font-size: 12px; font-weight: 800; color: #b45309; }
 .gb-league + .gb-drawbar, .gb-drawbar + .gb-league { margin-top: 6px; }
+
+/* v1.1.62: 고정 모드 위젯이 보조화면 미리보기(모달) 위로 올라오지 않게 */
+.cl-fixed { isolation: isolate; }
+/* 🖐 창 옮기는 중 (창 전체가 작게 줄어 있어서 글씨를 크게) */
+.cl-mdrag { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: rgba(79, 70, 229, .28); backdrop-filter: blur(2px); border: 10px solid #6366f1; border-radius: 28px; cursor: grabbing; }
+.cl-mdrag-card { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 48px 72px; border-radius: 48px; background: rgba(255, 255, 255, .95); box-shadow: 0 30px 80px rgba(30, 27, 75, .35); text-align: center; }
+.cl-mdrag-card b { font-size: 84px; font-weight: 900; color: #312e81; }
+.cl-mdrag-card span { font-size: 52px; font-weight: 800; color: #4338ca; }
+.cl-mdrag-card small { font-size: 40px; font-weight: 800; color: #64748b; }

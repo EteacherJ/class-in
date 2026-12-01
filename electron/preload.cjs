@@ -75,6 +75,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // 🪟 메인 창: 다른 모니터로 옮기기
   win: {
     nextDisplay: () => ipcRenderer.invoke('main-next-display'),
+    dragStart: () => ipcRenderer.invoke('main-drag-start'),
+    dragEnd: (cancel) => ipcRenderer.invoke('main-drag-end', { cancel: !!cancel }),
     displayCount: () => {
       try {
         return Number(ipcRenderer.sendSync('seatdraw-display-count')) || 1;

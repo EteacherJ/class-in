@@ -1013,7 +1013,7 @@ function rememberMainWindow(win) {
     clearTimeout(t);
     t = setTimeout(() => {
       try {
-        if (!win || win.isDestroyed() || win.isMinimized() || win.isFullScreen() || !win.isVisible()) return;
+        if (!win || win.isDestroyed() || win.isMinimized() || win.isFullScreen() || !win.isVisible() || mainDrag.has(win)) return;
         const bounds = win.isMaximized() ? win.getNormalBounds() : win.getBounds();
         fs.writeFileSync(mainStateFile(), JSON.stringify({ bounds, maximized: win.isMaximized() }));
       } catch {}
@@ -1027,6 +1027,8 @@ function rememberMainWindow(win) {
   win.on('unmaximize', save);
   win.on('close', save);
 }
+/** 🖐 끌어서 옮기기 진행 중인 창 (작게 줄어 마우스를 따라다녀요) */
+const mainDrag = new Map();
 /** 창을 다른 모니터로 옮겨요 (크기 비율 · 최대화 · 전체 화면 유지) */
 async function moveWindowToDisplay(win, target) {
   if (!win || win.isDestroyed() || !target) return;
@@ -1056,6 +1058,81 @@ async function moveWindowToDisplay(win, target) {
   if (wasMax) win.maximize();
   if (wasFull) setTimeout(() => !win.isDestroyed() && win.setFullScreen(true), 350);
 }
+// 🖐 메인 창 끌어서 다른 모니터로: 창 전체를 작게(화면 축소) 줄여 마우스를 따라가게 → 놓은 모니터에서 원래 크기로
+const DRAG_SCALE = 0.38;
+ipcMain.handle('main-drag-start', async (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || win.isDestroyed() || mainDrag.has(win)) return { ok: false };
+  const wasFull = win.isFullScreen();
+  if (wasFull) {
+    await new Promise((res) => {
+      win.once('leave-full-screen', res);
+      win.setFullScreen(false);
+      setTimeout(res, 1500);
+    });
+  }
+  const shown = win.getBounds();
+  const wasMax = win.isMaximized();
+  const normal = wasMax ? win.getNormalBounds() : shown;
+  const from = screen.getDisplayMatching(shown);
+  const [minW, minH] = win.getMinimumSize();
+  const zoom0 = win.webContents.getZoomFactor();
+  const c0 = screen.getCursorScreenPoint();
+  const relX = Math.min(1, Math.max(0, (c0.x - shown.x) / shown.width));
+  const relY = Math.min(1, Math.max(0, (c0.y - shown.y) / shown.height));
+  if (wasMax) win.unmaximize();
+  win.setMinimumSize(160, 100);
+  const w = Math.round(shown.width * DRAG_SCALE);
+  const h = Math.round(shown.height * DRAG_SCALE);
+  win.webContents.setZoomFactor(zoom0 * DRAG_SCALE);
+  const place = () => {
+    if (win.isDestroyed()) return;
+    const c = screen.getCursorScreenPoint();
+    win.setBounds({ x: Math.round(c.x - relX * w), y: Math.round(c.y - relY * h), width: w, height: h });
+  };
+  place();
+  try { win.setAlwaysOnTop(true, 'floating'); } catch {}
+  const timer = setInterval(place, 16);
+  mainDrag.set(win, { timer, wasFull, wasMax, normal, from, minW, minH, zoom0 });
+  return { ok: true };
+});
+ipcMain.handle('main-drag-end', async (event, opts) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const st = win && mainDrag.get(win);
+  if (!win || !st) return { ok: false };
+  clearInterval(st.timer);
+  mainDrag.delete(win);
+  if (win.isDestroyed()) return { ok: false };
+  const cancel = !!(opts && opts.cancel);
+  const target = cancel ? st.from : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  try { win.setAlwaysOnTop(false); } catch {}
+  win.webContents.setZoomFactor(st.zoom0);
+  win.setMinimumSize(st.minW, st.minH);
+  const wa = target.workArea;
+  const fromWa = st.from.workArea;
+  const b = st.normal;
+  const width = Math.min(b.width, wa.width);
+  const height = Math.min(b.height, wa.height);
+  let x;
+  let y;
+  if (cancel || target.id === st.from.id) {
+    x = Math.min(Math.max(b.x, wa.x), wa.x + wa.width - width);
+    y = Math.min(Math.max(b.y, wa.y), wa.y + wa.height - height);
+  } else {
+    // 다른 모니터: 원래 모니터에서와 비슷한 자리에
+    const rx = fromWa.width > b.width ? (b.x - fromWa.x) / (fromWa.width - b.width) : 0.5;
+    const ry = fromWa.height > b.height ? (b.y - fromWa.y) / (fromWa.height - b.height) : 0.5;
+    x = Math.round(wa.x + Math.max(0, Math.min(1, rx)) * (wa.width - width));
+    y = Math.round(wa.y + Math.max(0, Math.min(1, ry)) * (wa.height - height));
+  }
+  win.setBounds({ x, y, width, height });
+  if (st.wasMax) win.maximize();
+  if (st.wasFull) setTimeout(() => !win.isDestroyed() && win.setFullScreen(true), 350);
+  win.focus();
+  const displays = screen.getAllDisplays();
+  return { ok: true, index: Math.max(0, displays.findIndex((d) => d.id === target.id)), count: displays.length, moved: target.id !== st.from.id };
+});
+
 ipcMain.handle('main-next-display', async (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (!win) return { ok: false };

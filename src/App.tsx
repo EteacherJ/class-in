@@ -3966,6 +3966,10 @@ export default function App() {
   // 📌 고정 모드 ↔ 자유 모드 전환 (하단 독 버튼)
   const toggleWidgetAreaMode = () => {
     const next = widgetAreaMode === 'fixed' ? 'free' : 'fixed';
+    if (next === 'fixed' && stickerEditing) {
+      showToast('🖼️ 스티커 모드에서는 고정 모드를 쓸 수 없어요. 스티커 모드를 끈 뒤에 눌러 주세요.');
+      return;
+    }
     setWidgetPopup(null);
     setMagnetPreview(null);
     if (next === 'fixed') clearFixedLayout(); // 들어갈 때마다 모든 위젯을 캔디바로 접어서 시작
@@ -4620,6 +4624,81 @@ export default function App() {
       else showToastRef.current?.('모니터가 1대만 연결돼 있어요');
     } catch {}
   }, [winApi]);
+  // 🖐 메인 창 끌어서 옮기기: 창 전체가 작게 줄어 마우스를 따라와요 → 원하는 모니터에서 손을 떼거나(누른 채 끌기) 한 번 더 누르기
+  const [mainDrag, setMainDrag] = useState<null | { mode: 'hold' | 'click'; t: number }>(null);
+  const mainDragRef = useRef(mainDrag);
+  mainDragRef.current = mainDrag;
+  const finishMainDrag = useCallback(
+    async (cancel: boolean) => {
+      if (!mainDragRef.current) return;
+      mainDragRef.current = null;
+      setMainDrag(null);
+      try {
+        const r = await winApi?.dragEnd?.(cancel);
+        if (cancel) showToastRef.current?.('↩ 원래 자리로 돌아왔어요');
+        else if (r && r.ok) showToastRef.current?.(r.moved ? `🖥 ${r.index + 1}번 모니터로 옮겼어요` : '🖐 창을 옮겼어요');
+      } catch {}
+    },
+    [winApi]
+  );
+  const startMainDrag = useCallback(
+    async (e: React.PointerEvent) => {
+      if (!winApi?.dragStart || mainDragRef.current || e.button !== 0) return;
+      e.preventDefault();
+      const st = { mode: 'hold' as const, t: Date.now() };
+      mainDragRef.current = st;
+      setMainDrag(st);
+      try {
+        const r = await winApi.dragStart();
+        if (!r || !r.ok) {
+          mainDragRef.current = null;
+          setMainDrag(null);
+        }
+      } catch {
+        mainDragRef.current = null;
+        setMainDrag(null);
+      }
+    },
+    [winApi]
+  );
+  useEffect(() => {
+    if (!mainDrag) return;
+    const onUp = () => {
+      const cur = mainDragRef.current;
+      if (!cur) return;
+      if (cur.mode === 'hold') {
+        // 짧게 눌렀다 떼면 → 따라다니는 상태로 두고 한 번 더 누르면 내려놓아요
+        if (Date.now() - cur.t < 350) {
+          const next = { mode: 'click' as const, t: Date.now() };
+          mainDragRef.current = next;
+          setMainDrag(next);
+        } else void finishMainDrag(false);
+      }
+    };
+    const onDown = (ev: PointerEvent) => {
+      const cur = mainDragRef.current;
+      if (cur && cur.mode === 'click' && Date.now() - cur.t > 150) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        void finishMainDrag(false);
+      }
+    };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        void finishMainDrag(true);
+      }
+    };
+    window.addEventListener('pointerup', onUp, true);
+    window.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('pointerup', onUp, true);
+      window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey, true);
+    };
+  }, [mainDrag, finishMainDrag]);
   // 맥 앱은 창 제목 줄이 숨겨져 있어서, 맨 위 얇은 띠를 잡고 끌어 창을 옮겨요
   const isMacApp = !!(window as any).electronAPI && /Mac/i.test(navigator.platform || navigator.userAgent);
 
@@ -4724,6 +4803,17 @@ export default function App() {
   const [stickerPickNonce, setStickerPickNonce] = useState(0);
   useEffect(() => {
     document.documentElement.classList.toggle('stickers-editing', stickerEditing);
+  }, [stickerEditing]);
+  // 🖼️ 스티커 모드에서는 고정 모드를 쓰지 않아요 → 자유 모드로 바꿔요
+  useEffect(() => {
+    if (!stickerEditing || widgetAreaMode !== 'fixed') return;
+    setWidgetPopup(null);
+    try {
+      localStorage.setItem('class_widget_area_mode', 'free');
+    } catch { }
+    setWidgetAreaMode('free');
+    showToastRef.current?.('🖼️ 스티커 모드에서는 자유 모드로 바뀌어요 (고정 모드는 스티커 모드를 끈 뒤에 쓸 수 있어요)');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stickerEditing]);
   useEffect(() => {
     if (!stickerEditing) return;
@@ -6984,6 +7074,7 @@ export default function App() {
         onOpenShortcuts={() => setIsShortcutHelpOpen(true)}
         onCollapseDashboard={collapseDashboard}
         onMoveToNextDisplay={winApi && displayCount >= 2 ? moveMainToNextDisplay : undefined}
+        onStartMoveWindow={winApi?.dragStart ? startMainDrag : undefined}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenStudentDisplay={() => handleOpenDualMonitor('timer')}
         isStudentDisplayActive={isDualMonitorOpen}
@@ -7471,6 +7562,15 @@ export default function App() {
       <DynamicIsland />
       <CareCenter config={config} onApplyConfig={updateConfig} onShowToast={showToast} blocked={showIntro || isScreenLocked} />
       <CommandPalette open={isPaletteOpen} onClose={() => setIsPaletteOpen(false)} commands={isPaletteOpen ? buildPaletteCommands() : []} />
+      {mainDrag && (
+        <div className="cl-mdrag" data-main-drag role="status">
+          <div className="cl-mdrag-card">
+            <b>🖐 창 옮기는 중</b>
+            <span>{mainDrag.mode === 'hold' ? '원하는 모니터로 끌어서 손을 떼세요' : '원하는 모니터로 옮긴 뒤 한 번 누르세요'}</span>
+            <small>Esc = 취소</small>
+          </div>
+        </div>
+      )}
       <StickerModeOverlay open={stickerEditing} onAddImage={() => setStickerPickNonce((n) => n + 1)} onExit={() => setStickerEditing(false)} />
       {(collapsePhase === 'out' || collapsePhase === 'in') &&
         createPortal(
