@@ -109,7 +109,9 @@ import { analyzeGridGaps, optimizeGridLayout } from './utils/layoutOptimizer';
 import { alignFreeWidgetsMagnet, alignInPlace, measureTopGaps, packLayout } from './utils/magnetLayoutAligner';
 import { migrateLegacyPin } from './utils/pinSecurity';
 
-import { getWidgetName } from './constants/widgetRegistry';
+import { getWidgetName, getWidgetInfo } from './constants/widgetRegistry';
+import { FixedWidgetStage, FIXED_MAGNET_EVENT, clearFixedLayout } from './components/FixedWidgetStage';
+import { isBlankWidgetClick, computePopupRects, flipFrom, type PopRect } from './utils/widgetPopup';
 import { matchShortcut, TIMER_TOGGLE_EVENT, LUMI_TOGGLE_EVENT, SHORTCUTS, shortcutHint } from './constants/shortcuts';
 import { ShortcutHelpModal } from './components/ShortcutHelpModal';
 import { installTouchAssist } from './utils/touchAssist';
@@ -125,7 +127,7 @@ import { CareCenter } from './components/CareCenter';
 import { StickerModeOverlay } from './components/StickerModeOverlay';
 import { LumiDoor } from './components/LumiDoor';
 import { MiniLumiWindow } from './components/MiniLumiWindow';
-import { MochiBody, useMochiTint } from './components/MochiCharacter';
+import { MochiBody } from './components/MochiCharacter';
 import { DuskBackdrop } from './components/DuskBackdrop';
 import { createPortal } from 'react-dom';
 import { DynamicIsland } from './components/DynamicIsland';
@@ -1239,6 +1241,84 @@ export default function App() {
     // 📛 위젯 이름은 constants/widgetRegistry.ts 한 곳에서만 정의합니다.
     return getWidgetName(id);
   };
+  const getWidgetEmoji = (id: string): string => {
+    if (id.startsWith('postit-') || id.startsWith('memo-') || postItWidgets.some((p) => p.id === id)) return '📝';
+    return getWidgetInfo(id)?.emoji || '🧩';
+  };
+
+  // 📌 위젯 영역 사용 방식: 자유 모드(기존) ↔ 고정 모드(캔디바 + 스크롤 없는 1/4 · 전체 펼치기)
+  const [widgetAreaMode, setWidgetAreaMode] = useState<'free' | 'fixed'>(() => {
+    try {
+      return localStorage.getItem('class_widget_area_mode') === 'fixed' ? 'fixed' : 'free';
+    } catch {
+      return 'free';
+    }
+  });
+  const isFixedArea = widgetAreaMode === 'fixed';
+
+  // 🔍 위젯 빈 영역 클릭 → 팝업 크게 보기 (FLIP 애니메이션)
+  const [widgetPopup, setWidgetPopup] = useState<{ id: string; rect: PopRect; back: PopRect } | null>(null);
+  const widgetPopupRef = useRef(widgetPopup);
+  widgetPopupRef.current = widgetPopup;
+  const popFlipRef = useRef<{ id: string; first: DOMRect } | null>(null);
+  const popDownRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const findPopFrame = (id: string) => document.querySelector(`[data-wpop-frame="${CSS.escape(id)}"]`) as HTMLElement | null;
+  const closeWidgetPopup = useCallback(() => {
+    const cur = widgetPopupRef.current;
+    if (!cur) return;
+    const el = findPopFrame(cur.id);
+    if (el) popFlipRef.current = { id: cur.id, first: el.getBoundingClientRect() };
+    setWidgetPopup(null);
+  }, []);
+  const onWidgetFramePointerDownCapture = useCallback((e: React.PointerEvent) => {
+    popDownRef.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+  }, []);
+  const onWidgetFrameClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>, id: string) => {
+      const d = popDownRef.current;
+      if (d && (Math.abs(e.clientX - d.x) > 5 || Math.abs(e.clientY - d.y) > 5 || Date.now() - d.t > 700)) return;
+      const el = e.currentTarget;
+      if (!isBlankWidgetClick(e.target, el)) return;
+      const cur = widgetPopupRef.current;
+      if (cur) {
+        if (cur.id === id) closeWidgetPopup();
+        return;
+      }
+      const r = computePopupRects(el);
+      if (!r) return;
+      popFlipRef.current = { id, first: el.getBoundingClientRect() };
+      setWidgetPopup({ id, ...r });
+    },
+    [closeWidgetPopup]
+  );
+  useLayoutEffect(() => {
+    const f = popFlipRef.current;
+    if (!f) return;
+    popFlipRef.current = null;
+    const el = findPopFrame(f.id);
+    if (el) flipFrom(el, f.first);
+  }, [widgetPopup]);
+  useEffect(() => {
+    if (!widgetPopup) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        closeWidgetPopup();
+      }
+    };
+    // 위젯 영역 밖(사이드바 · 헤더 등)을 눌러도 원래 크기로 돌아가요
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (!t || t.closest('[data-wpop-frame].is-wpop, .cl-fx-frame.is-pop, [data-wpop-back], [role="dialog"], [aria-modal="true"]')) return;
+      closeWidgetPopup();
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', onDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', onDown, true);
+    };
+  }, [widgetPopup, closeWidgetPopup]);
 
   // 🏫 [표준 안전장치] 첫 방문, 계정 변경, 오염된 상태 시 표준 레이아웃 자동 복원 및 Hydration
   const [initialDashboardState] = useState(() => getHydratedDashboardState());
@@ -3127,7 +3207,21 @@ export default function App() {
   const handleFreeWindowPointerDown = (e: React.PointerEvent, widgetId: string) => {
     // 위젯이 고정(Pinned)되어 있는 경우 드래그 이동 무력화
     if (pinnedWidgetIds.includes(widgetId)) {
-      showToast(`📌 [${getWidgetTitle(widgetId)}] 위젯이 고정되어 있어 이동할 수 없습니다. 상단 핀을 눌러 고정을 해제하세요.`);
+      // 📌 고정 위젯: 클릭(팝업)은 그대로, 실제로 끌려고 할 때만 안내해요
+      const sx0 = e.clientX;
+      const sy0 = e.clientY;
+      const onMv = (ev: PointerEvent) => {
+        if (Math.abs(ev.clientX - sx0) > 6 || Math.abs(ev.clientY - sy0) > 6) {
+          showToast(`📌 [${getWidgetTitle(widgetId)}] 위젯이 고정되어 있어 이동할 수 없습니다. 상단 핀을 눌러 고정을 해제하세요.`);
+          off();
+        }
+      };
+      const off = () => {
+        window.removeEventListener('pointermove', onMv);
+        window.removeEventListener('pointerup', off);
+      };
+      window.addEventListener('pointermove', onMv);
+      window.addEventListener('pointerup', off);
       return;
     }
 
@@ -3147,9 +3241,6 @@ export default function App() {
 
     e.preventDefault();
     setActiveDraggingWidgetId(widgetId);
-    if (isWidgetMoveSoundEnabled) {
-      playWidgetDragStartSound(widgetSfxMode);
-    }
 
     // 최상위 z-index 부여
     setActiveZIndexMap((prev) => ({
@@ -3196,6 +3287,9 @@ export default function App() {
       const guideXs: number[] = [];
       const guideYs: number[] = [];
       const labels: { x: number; y: number; text: string }[] = [];
+      if (!dragMoved && (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) && isWidgetMoveSoundEnabled) {
+        playWidgetDragStartSound(widgetSfxMode); // 🔊 실제로 끌기 시작할 때만 (클릭 = 팝업은 조용히)
+      }
       dragMoved = dragMoved || Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3;
       const otherWidgets = othersMeasured;
 
@@ -3307,7 +3401,7 @@ export default function App() {
       setActiveDraggingWidgetId(null);
       // 🔁 다른 위젯 위에 놓으면 두 위젯만 자리를 맞바꿔요 (나머지 위젯은 그대로)
       const lp = lastPointerRef.current;
-      const swapWith = lp ? findSwapTarget(lp.x, lp.y, widgetId) : null;
+      const swapWith = dragMoved && lp ? findSwapTarget(lp.x, lp.y, widgetId) : null;
       markSwapTarget(null);
       lastPointerRef.current = null;
       if (dragMoved || swapWith) pushLayoutHistory(dragSnapshot);
@@ -3337,7 +3431,7 @@ export default function App() {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
 
-      if (isWidgetMoveSoundEnabled) {
+      if (isWidgetMoveSoundEnabled && dragMoved) {
         playWidgetSnapSound(widgetSfxMode);
       }
 
@@ -3869,7 +3963,28 @@ export default function App() {
   };
 
   // 자석 버튼 핸들러: 27인치 4열 / 노트북 3열 화면에 맞추어 빈 공간 없이 즉시 밀착 정렬 (간격을 좁게 유지)
+  // 📌 고정 모드 ↔ 자유 모드 전환 (하단 독 버튼)
+  const toggleWidgetAreaMode = () => {
+    const next = widgetAreaMode === 'fixed' ? 'free' : 'fixed';
+    setWidgetPopup(null);
+    setMagnetPreview(null);
+    if (next === 'fixed') clearFixedLayout(); // 들어갈 때마다 모든 위젯을 캔디바로 접어서 시작
+    try {
+      localStorage.setItem('class_widget_area_mode', next);
+    } catch { }
+    setWidgetAreaMode(next);
+    showToast(
+      next === 'fixed'
+        ? '📌 고정 모드: 위젯이 왼쪽 캔디바로 접혔어요. 캔디바를 누르면 1/4 크기로, ⛶ 를 누르면 크게 펼쳐져요.'
+        : '🪟 자유 모드: 원래처럼 위젯을 자유롭게 옮기고 스크롤해서 써요.'
+    );
+  };
+
   const handleAutoAlignWidgets = () => {
+    if (widgetAreaMode === 'fixed') {
+      window.dispatchEvent(new Event(FIXED_MAGNET_EVENT));
+      return;
+    }
     setIsTightGap(true);
     try {
       localStorage.setItem('class_dashboard_tight_gap', 'true');
@@ -4586,7 +4701,8 @@ export default function App() {
 
   // ⚙ 위젯 영역 오른쪽 위 버튼 묶음 (평소에는 접혀 있다가 펼쳐져요)
   const [canvasControlsOpen, setCanvasControlsOpen] = useState(false);
-  const [ccLumiTint] = useMochiTint();
+  // 🎨 위젯 영역 설정 루미는 다른 루미와 구별되게 '블루베리' 색으로 (v1.1.59)
+  const CC_LUMI_TINT = { id: 'blueberry', label: '블루베리', light: '#EEF0FF', dark: '#9FA8FF', blush: '#FF9EC4', glow: '#818CF8' };
   // 설정 메뉴 바깥을 누르면 접어요
   useEffect(() => {
     if (!canvasControlsOpen) return;
@@ -5081,7 +5197,8 @@ export default function App() {
     }
   };
 
-  const renderWidget = (widgetId: string) => {
+  const renderWidget = (widgetId: string, opts?: { fixed?: boolean; onFold?: () => void; fill?: boolean }) => {
+    const fx = !!opts?.fixed;
     // 🛑 [빈 위젯 및 보관 위젯 중복 렌더링 원천 차단]:
     // 메인 캔버스 활성 조건(숨김, 보관스택, 타이머/바로가기 영구제거, 사이드바 유튜브, 미존재 포스트잇 등) 불충족 시 즉시 null 반환!
     if (!widgetId || !isWidgetActiveOnCanvas(widgetId)) return null;
@@ -5132,7 +5249,7 @@ export default function App() {
 
         onOpenDualMonitor={dualMonitorTarget ? () => handleOpenDualMonitor(dualMonitorTarget as any) : undefined}
 
-        isDraggable={true}
+        isDraggable={!fx}
 
         onDragStart={handleDragStart}
 
@@ -5146,7 +5263,7 @@ export default function App() {
 
         dropFeedback={feedback}
 
-        onClose={() => handleCloseWidget(widgetId)}
+        onClose={fx ? () => opts?.onFold?.() : () => handleCloseWidget(widgetId)}
 
         isDragActive={!!draggedWidgetId}
 
@@ -5158,13 +5275,13 @@ export default function App() {
 
         isDockOver={dockOverTargetId === `dock-bottom-${widgetId}`}
 
-        isCollapsedControlled={collapsedWidgetIds.includes(widgetId)}
+        isCollapsedControlled={fx ? false : collapsedWidgetIds.includes(widgetId)}
 
-        onToggleCollapse={handleToggleWidgetCollapse}
+        onToggleCollapse={fx ? () => opts?.onFold?.() : handleToggleWidgetCollapse}
 
-        isStackMode={config.stageManagerMode ?? false}
+        isStackMode={fx ? false : config.stageManagerMode ?? false}
 
-        onStackCollapse={handleToggleWidgetCollapse}
+        onStackCollapse={fx ? () => opts?.onFold?.() : handleToggleWidgetCollapse}
 
         isPinned={isPinned}
 
@@ -5194,11 +5311,13 @@ export default function App() {
 
         }}
 
-        onFreeResize={(newW, newH) => handleFreeResizeWidget(widgetId, newW, newH)}
+        onFreeResize={fx ? undefined : (newW, newH) => handleFreeResizeWidget(widgetId, newW, newH)}
 
-        freeHeight={placementMode === 'freeform' && !collapsedWidgetIds.includes(widgetId) ? freeWidgetPositions[widgetId]?.height : undefined}
+        freeHeight={!fx && placementMode === 'freeform' && !collapsedWidgetIds.includes(widgetId) ? freeWidgetPositions[widgetId]?.height : undefined}
 
-        isFreeMode={placementMode === 'freeform'}
+        isFreeMode={!fx && placementMode === 'freeform'}
+
+        fillParent={fx || !!opts?.fill}
 
         youtubeFoldBehavior={youtubeFoldBehavior}
 
@@ -6068,7 +6187,7 @@ export default function App() {
     const effectiveZoom = canvasZoom;
 
     return (
-      <div className="flex-1 min-h-0 h-full min-w-0 relative flex flex-col overflow-hidden transition-all duration-300 ease-in-out">
+      <div className="cl-canvas-panel flex-1 min-h-0 h-full min-w-0 relative flex flex-col overflow-hidden transition-all duration-300 ease-in-out">
         {/* 🔍 중앙 위젯 배경 상단 우측 플로팅 컨트롤 바 (투명 줌 & 디자인 저장 컨트롤러) */}
         <div data-canvas-controls className={`cc-slide cc-has-lumi absolute top-1.5 right-4 z-30 flex items-center gap-2 pointer-events-auto ${canvasControlsOpen ? 'is-open' : ''}`}>
           {/* ⚙ 손잡이: 마우스를 올리거나 누르면 화면 비율 · 디자인 저장 버튼이 옆으로 펼쳐져요 */}
@@ -6085,7 +6204,7 @@ export default function App() {
             data-cc-handle
           >
             <span className="cc-lumi-body">
-              <MochiBody face={canvasControlsOpen ? 'excited' : 'happy'} tint={ccLumiTint} glow="low" className="w-full h-full" />
+              <MochiBody face={canvasControlsOpen ? 'excited' : 'happy'} tint={CC_LUMI_TINT} glow="med" className="w-full h-full" />
             </span>
             <span className="cc-lumi-gear" aria-hidden>
               <svg viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.2 4.6-1.6-.4a6.9 6.9 0 0 1-.6 1.5l.9 1.4-1.6 1.6-1.4-.9c-.5.3-1 .5-1.5.6l-.4 1.6h-2.2l-.4-1.6c-.5-.1-1-.3-1.5-.6l-1.4.9-1.6-1.6.9-1.4c-.3-.5-.5-1-.6-1.5l-1.6-.4v-2.2l1.6-.4c.1-.5.3-1 .6-1.5l-.9-1.4 1.6-1.6 1.4.9c.5-.3 1-.5 1.5-.6l.4-1.6h2.2l.4 1.6c.5.1 1 .3 1.5.6l1.4-.9 1.6 1.6-.9 1.4c.3.5.5 1 .6 1.5l1.6.4Z" /></svg>
@@ -6250,6 +6369,19 @@ export default function App() {
 
         {/* 📏 [하단 빈 여백 완전 제거]: 현재 배치된 활성 위젯들의 실제 최하단 끝선(maxBottom) 동적 계산 */}
         {(() => null)()}
+        {isFixedArea ? (
+          <FixedWidgetStage
+            ids={widgetOrder.filter(isWidgetActiveOnCanvas)}
+            getTitle={(id) => getWidgetTitle(id).replace(/^📝\s*/, '')}
+            getEmoji={getWidgetEmoji}
+            renderCard={(id, onFold) => renderWidget(id, { fixed: true, onFold })}
+            onToast={showToast}
+            popup={widgetPopup}
+            onFramePointerDownCapture={onWidgetFramePointerDownCapture}
+            onFrameClick={onWidgetFrameClick}
+            onClosePopup={closeWidgetPopup}
+          />
+        ) : (
         <main
           ref={mainContainerRef}
           id="main-canvas-container"
@@ -6268,7 +6400,9 @@ export default function App() {
             touchAction: 'pan-y',
             pointerEvents: 'auto',
             outline: 'none',
+            ...(widgetPopup ? { overflowY: 'hidden' as const } : {}),
           }}
+          data-popup-region
           className={`dashboard-grid-container bg-transparent flex-1 h-full w-full overflow-y-auto overflow-x-hidden box-border relative pt-4 sm:pt-4.5 px-2 sm:px-2.5 pb-2 min-w-0 flex flex-col fast-scroll-canvas ${
             config.dashboardBorderRadius === 'none'
               ? 'rounded-none'
@@ -6563,10 +6697,19 @@ export default function App() {
                           </div>,
                           document.body
                         )}
+                  {widgetPopup && (
+                    <div
+                      className="cl-wpop-back"
+                      data-wpop-back
+                      style={{ left: widgetPopup.back.x, top: widgetPopup.back.y, width: widgetPopup.back.w, height: widgetPopup.back.h }}
+                      onClick={closeWidgetPopup}
+                    />
+                  )}
                   {widgetOrder
                     .filter(isWidgetActiveOnCanvas)
                     .map((wId) => {
-                      const widgetContent = renderWidget(wId);
+                      const isPopThis = widgetPopup?.id === wId;
+                      const widgetContent = renderWidget(wId, isPopThis ? { fill: true } : undefined);
                       // 🛑 [투명 유령 위젯 차단]: 위젯 내용이 없으면(null) 380px 절대위치 div도 절대 렌더링하지 않음!
                       if (!widgetContent) return null;
 
@@ -6583,7 +6726,11 @@ export default function App() {
                           data-free-widget-id={wId}
                           data-yt-sticker={isYtSticker ? 'true' : undefined}
                           data-magnet-moving={magnetPreview && magnetPreview.moved.some((m) => m.id === wId) ? 'true' : undefined}
+                          data-wpop-frame={wId}
+                          onPointerDownCapture={onWidgetFramePointerDownCapture}
+                          onClick={(e) => !isThisCollapsed && onWidgetFrameClick(e, wId)}
                           onPointerDown={(e) => {
+                            if (isPopThis) return;
                             const target = e.target as HTMLElement;
                             if (
                               target.closest('.resize-handle') ||
@@ -6599,7 +6746,15 @@ export default function App() {
                             }
                             handleFreeWindowPointerDown(e, wId);
                           }}
-                          style={{
+                          style={isPopThis ? {
+                            position: 'absolute',
+                            left: `${widgetPopup!.rect.x}px`,
+                            top: `${widgetPopup!.rect.y}px`,
+                            width: `${widgetPopup!.rect.w}px`,
+                            height: `${widgetPopup!.rect.h}px`,
+                            zIndex: 2000,
+                            transition: 'none',
+                          } : {
                             position: 'absolute',
                             left: `${pos.x}px`,
                             top: `${pos.y}px`,
@@ -6609,7 +6764,7 @@ export default function App() {
                             zIndex: isDraggingThis ? 999 : zIdx,
                             transition: 'none',
                           }}
-                          className={`transition-shadow duration-150 touch-none ${isDraggingThis
+                          className={`transition-shadow duration-150 touch-none ${isPopThis ? 'is-wpop ' : ''}${isDraggingThis
                             ? 'scale-[1.01] shadow-2xl ring-2 ring-sky-400 cursor-grabbing opacity-95'
                             : 'hover:shadow-xl cursor-grab active:cursor-grabbing'
                             }`}
@@ -6668,6 +6823,7 @@ export default function App() {
         );
       })()}
     </main>
+        )}
       </div>
     );
   };
@@ -6902,7 +7058,7 @@ export default function App() {
         </Suspense>
       ) : (
         /* [3분할 화면 쉘 또는 동적 스택 배치]: BOTH(기본 3분할) | LEFT_ONLY(좌측 확장, 우측 통합) | RIGHT_ONLY(우측 확장, 좌측 통합) | NONE(전체화면) */
-        <div className="w-full flex-1 flex flex-row min-h-0 overflow-hidden relative gap-3.5 items-stretch pb-1 transition-all duration-300 ease-in-out">
+        <div className="cl-canvas-row w-full flex-1 flex flex-row min-h-0 overflow-hidden relative gap-3.5 items-stretch pb-1 transition-all duration-300 ease-in-out">
           {/* 1. 기본 3분할 모드: 좌측 위젯스택 + 좌측 리사이저 + 중앙 메인캔버스 + 우측 리사이저 + 우측 메모스택 (요구사항 13) */}
           {sidebarLayoutMode === 'BOTH' && (
             <>
@@ -7058,6 +7214,8 @@ export default function App() {
           onOpenStudentDisplay={() => handleOpenDualMonitor('timer')}
           onAutoAlignWidgets={handleAutoAlignWidgets}
           onSmartLayoutOptimize={() => handleSmartLayoutOptimize()}
+          isFixedWidgetMode={isFixedArea}
+          onToggleFixedWidgetMode={toggleWidgetAreaMode}
           onAddPostIt={() => handleAddPostIt()}
           autoSmartOptimize={autoSmartOptimize}
           onToggleAutoSmartOptimize={handleToggleAutoSmartOptimize}

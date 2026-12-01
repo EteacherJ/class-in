@@ -48,6 +48,7 @@ import { Sticker,
   MoreHorizontal,
   ListOrdered,
   ClipboardCheck,
+  LayoutPanelLeft,
 } from 'lucide-react';
 import { WidgetPlacementMode, SidebarLayoutMode } from '../types';
 
@@ -74,6 +75,9 @@ interface QuickDockProps {
   onLockScreen?: () => void;
   onAutoAlignWidgets?: () => void;
   onSmartLayoutOptimize?: () => void;
+  /** 📌 위젯 영역 고정 모드 ↔ 자유 모드 */
+  isFixedWidgetMode?: boolean;
+  onToggleFixedWidgetMode?: () => void;
   onAddPostIt?: () => void;
   autoSmartOptimize?: boolean;
   onToggleAutoSmartOptimize?: () => void;
@@ -123,7 +127,7 @@ export const DOCK_ITEMS: { key: string; label: string; emoji: string }[] = [
   { key: 'chime', label: '차임벨', emoji: '🔔' },
   { key: 'display', label: '보조 모니터 송출', emoji: '📺' },
   { key: 'fullscreen', label: '전체화면', emoji: '⛶' },
-  { key: 'smart', label: '스마트 최적화', emoji: '🪄' },
+  { key: 'smart', label: '고정 모드 / 자유 모드', emoji: '📌' },
   { key: 'magnet', label: '자석 정렬', emoji: '🧲' },
   { key: 'reset3', label: '3열 균등 정렬', emoji: '↺' },
   { key: 'collapse', label: '모두 접기/펼치기', emoji: '↕️' },
@@ -132,11 +136,22 @@ export const DOCK_ITEMS: { key: string; label: string; emoji: string }[] = [
   { key: 'newSticker', label: '새 스티커 불러오기', emoji: '🌟' },
   { key: 'lock', label: '화면 잠금', emoji: '🔒' },
 ];
-const DEFAULT_DOCK_PINNED = ['focus', 'sticker', 'chime', 'display', 'fullscreen'];
+const DEFAULT_DOCK_PINNED = ['focus', 'sticker', 'smart', 'chime', 'display', 'fullscreen'];
 function readDockPinned(): string[] {
   try {
     const v = JSON.parse(localStorage.getItem(DOCK_PIN_KEY) || 'null');
-    if (Array.isArray(v)) return v.filter((k) => typeof k === 'string');
+    if (Array.isArray(v)) {
+      let list = v.filter((k) => typeof k === 'string');
+      // v1.1.59: '새로 정렬' 자리가 📌 고정 모드 버튼으로 바뀌어서 한 번은 독에 꺼내 둬요
+      if (localStorage.getItem('dock_fixed_mode_migrated') !== '1') {
+        localStorage.setItem('dock_fixed_mode_migrated', '1');
+        if (!list.includes('smart')) {
+          list = [...list, 'smart'];
+          localStorage.setItem(DOCK_PIN_KEY, JSON.stringify(list));
+        }
+      }
+      return list;
+    }
   } catch { /* 기본값 */ }
   return DEFAULT_DOCK_PINNED;
 }
@@ -150,6 +165,8 @@ export const QuickDock: React.FC<QuickDockProps> = ({
   onLockScreen,
   onAutoAlignWidgets,
   onSmartLayoutOptimize,
+  isFixedWidgetMode,
+  onToggleFixedWidgetMode,
   onAddPostIt,
   autoSmartOptimize = true,
   onToggleAutoSmartOptimize,
@@ -580,23 +597,25 @@ export const QuickDock: React.FC<QuickDockProps> = ({
 
           {/* QUICK ACTION BAR: Apple VisionOS 3열 그리드 액션 카드 */}
           <div className="grid grid-cols-3 gap-2.5">
-            {onSmartLayoutOptimize && (
+            {onToggleFixedWidgetMode && (
               <button
                 type="button"
-                onClick={onSmartLayoutOptimize}
-                className="group relative p-3 rounded-2xl bg-gradient-to-b from-amber-500/15 to-orange-500/10 hover:from-amber-500/25 hover:to-orange-500/20 border border-amber-500/30 hover:border-amber-400/60 transition-all duration-200 cursor-pointer text-left shadow-lg hover:shadow-amber-500/10 active:scale-98 flex flex-col justify-between"
-                title="위젯 크기는 그대로 두고, 순서대로 빈틈없이 다시 놓아요. 먼저 갈 자리를 보여 줘요 (📌 고정 위젯은 그대로)."
+                onClick={onToggleFixedWidgetMode}
+                data-hub-fixed-mode
+                className={`group relative p-3 rounded-2xl bg-gradient-to-b ${isFixedWidgetMode ? 'from-pink-500/30 to-amber-500/25 border-pink-400/70' : 'from-pink-500/15 to-amber-500/10 border-pink-500/30'} hover:from-pink-500/25 hover:to-amber-500/20 border hover:border-pink-400/60 transition-all duration-200 cursor-pointer text-left shadow-lg active:scale-98 flex flex-col justify-between`}
+                title="고정 모드: 위젯을 왼쪽 캔디바로 접고, 스크롤 없이 1/4 · 전체 크기로 펼쳐 써요. 다시 누르면 자유 모드."
               >
                 <div className="flex items-center justify-between w-full mb-1">
-                  <div className="w-7 h-7 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
-                    <Sparkles className="w-4 h-4" strokeWidth={2} />
+                  <div className="w-7 h-7 rounded-xl bg-pink-500/20 text-pink-300 flex items-center justify-center">
+                    <LayoutPanelLeft className="w-4 h-4" strokeWidth={2} />
                   </div>
+                  <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-white/10 text-pink-100">{isFixedWidgetMode ? '고정' : '자유'}</span>
                 </div>
                 <div>
-                  <div className="text-xs font-black text-amber-200 group-hover:text-amber-100 flex items-center gap-1">
-                    새로 정렬
+                  <div className="text-xs font-black text-pink-100 flex items-center gap-1">
+                    {isFixedWidgetMode ? '자유 모드로' : '고정 모드로'}
                   </div>
-                  <div className="text-[10px] text-amber-300/70 font-medium">크기 그대로 · 빈틈없이</div>
+                  <div className="text-[10px] text-pink-200/70 font-medium">캔디바 · 스크롤 없음</div>
                 </div>
               </button>
             )}
@@ -1195,26 +1214,34 @@ export const QuickDock: React.FC<QuickDockProps> = ({
 
           {/* 🪟 [서브 파우치 2: 레이아웃 & 패널] */}
           <div className="cl-dock-pouch flex items-center gap-1 bg-black/25 dark:bg-white/5 rounded-2xl p-1 border border-white/10 shadow-inner">
-            {/* 3) [스마트 최적화] */}
-            {onSmartLayoutOptimize && (
+            {/* 3) [📌 고정 모드 ↔ 자유 모드] (v1.1.59: '새로 정렬' 자리) */}
+            {onToggleFixedWidgetMode && (
               <button
                 type="button"
-                onClick={onSmartLayoutOptimize}
+                onClick={onToggleFixedWidgetMode}
                 onMouseEnter={() =>
                   setHoveredDesc(
-                    '✨ 새로 정렬: 위젯 크기는 그대로 두고, 순서(위→아래, 왼→오른)대로 빈틈없이 다시 놓아요. 먼저 갈 자리를 보여 줘요. (📌 고정 위젯은 그대로)'
+                    isFixedWidgetMode
+                      ? '📌 지금은 고정 모드예요. 누르면 자유 모드(원래 위젯 영역)로 돌아가요.'
+                      : '📌 고정 모드: 모든 위젯이 왼쪽 캔디바로 접히고, 스크롤 없이 1/4 크기 · 전체 크기로 펼쳐 써요.'
                   )
                 }
                 onMouseLeave={() => setHoveredDesc(null)}
                 data-dock-btn
+                aria-pressed={!!isFixedWidgetMode}
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center relative transition-all duration-200 cursor-pointer active:scale-95 hover:-translate-y-1 hover:scale-105 ${
-                  isDockBgLight
-                    ? 'text-amber-700 hover:bg-amber-600/15'
-                    : 'text-amber-300 hover:bg-white/10'
+                  isFixedWidgetMode
+                    ? 'bg-gradient-to-br from-pink-400 to-amber-300 text-white shadow-[0_0_14px_rgba(244,114,182,0.55)]'
+                    : isDockBgLight
+                    ? 'text-pink-600 hover:bg-pink-500/15'
+                    : 'text-pink-300 hover:bg-white/10'
                 }`}
-                aria-label="새로 정렬 (크기 그대로, 빈틈없이)" title="새로 정렬 (크기 그대로, 빈틈없이)" data-dock-key="smart"
+                aria-label={isFixedWidgetMode ? '자유 모드로 바꾸기' : '고정 모드로 바꾸기'}
+                title={isFixedWidgetMode ? '고정 모드 켜짐 (누르면 자유 모드)' : '고정 모드 (캔디바 · 스크롤 없음)'}
+                data-dock-key="smart"
               >
-                <Sparkles className="w-4 h-4" strokeWidth={2} />
+                <LayoutPanelLeft className="w-4 h-4" strokeWidth={2} />
+                {isFixedWidgetMode && <span className="absolute -top-1 -right-1 text-[8px] font-black px-1 rounded-full bg-white text-pink-600 shadow">고정</span>}
               </button>
             )}
 

@@ -67,6 +67,8 @@ interface ResizableWidgetCardProps {
   onHeaderDoubleClick?: () => void;
   /** 자유 배치에서 저장된 위젯 높이 (바깥 틀과 카드 높이를 항상 같게 맞춰요) */
   freeHeight?: number;
+  /** 📌 고정 모드: 바깥 틀(부모)의 크기를 그대로 꽉 채워요 (자체 크기 조절 손잡이 숨김) */
+  fillParent?: boolean;
 }
 
 /**
@@ -131,6 +133,7 @@ export const ResizableWidgetCard: React.FC<ResizableWidgetCardProps> = React.mem
   onShowToast,
   onHeaderDoubleClick,
   freeHeight,
+  fillParent = false,
 }) => {
   const isDark = isDarkMode !== undefined
     ? isDarkMode
@@ -795,8 +798,9 @@ export const ResizableWidgetCard: React.FC<ResizableWidgetCardProps> = React.mem
           : isCompactRow
           ? { height: 'auto', minHeight: '70px', maxHeight: '96px' }
           : undefined),
+        ...(fillParent ? { width: '100%', height: '100%', minHeight: 0, maxHeight: 'none', gridColumn: undefined } : {}),
       }}
-      className={`relative flex flex-col w-full h-full max-w-none justify-self-stretch ${isFreeMode ? `mx-auto ${getMaxWidthForSpan()}` : ''} ${getSpanClasses()}`}
+      className={`relative flex flex-col w-full h-full max-w-none justify-self-stretch ${isFreeMode && !fillParent ? `mx-auto ${getMaxWidthForSpan()}` : ''} ${getSpanClasses()}`}
     >
       <div
         ref={cardRef}
@@ -815,6 +819,7 @@ export const ResizableWidgetCard: React.FC<ResizableWidgetCardProps> = React.mem
                 minHeight: '160px',
               }
             : { height: `${defaultHeight}px`, minHeight: '160px' }),
+          ...(fillParent ? { width: '100%', height: '100%', minHeight: 0, maxHeight: 'none' } : {}),
           // 💡 [가독성 우선 리퀴드 글래스] 투명도 슬라이더는 '배경'만 조절하고 글자·아이콘은 항상 선명하게 유지
           ['--widget-card-alpha' as any]: String(Math.min(1, Math.max(0.3, widgetOpacity ?? opacity ?? 0.8))),
           ['--widget-card-blur' as any]: theme === 'glassmorphism' ? '24px' : '16px',
@@ -957,11 +962,12 @@ export const ResizableWidgetCard: React.FC<ResizableWidgetCardProps> = React.mem
         })()}
 
         {/* ========================================================================= */}
-        {/* TOP-LEFT 둥근 캡슐형 컨트롤 바: [ ⚙️ 설정 | 📌 고정 | ⌃ 접기 | ✕ 닫기 ]       */}
+        {/* TOP-RIGHT 둥근 캡슐형 컨트롤 바 (v1.1.59: 좌측 상단 → 우측 상단): [ ⚙️ 설정 | 📌 고정 | ⌃ 접기 | ✕ 닫기 ]       */}
         {/* 💡 [수정 요구사항]: 마우스 오버(Hover) 시에만 나타나고 평소에는 완전히 숨김        */}
         {/* ========================================================================= */}
         <div
-          className={`absolute top-2.5 left-2.5 flex items-center gap-1 z-30 transition-all duration-200 ${
+          data-widget-ctl
+          className={`absolute top-[3px] right-2.5 flex items-center gap-1 z-30 transition-all duration-200 ${
             isSettingsOpen || isHeightEditOpen
               ? 'opacity-100 shadow-md pointer-events-auto bg-white/95 dark:bg-slate-800/95 backdrop-blur-md px-1.5 py-0.5 rounded-full border border-white/60 dark:border-slate-700/60'
               : 'opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto bg-white/85 dark:bg-slate-800/85 backdrop-blur-md px-1.5 py-0.5 rounded-full shadow-sm border border-white/60 dark:border-slate-700/60'
