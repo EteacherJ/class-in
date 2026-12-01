@@ -96,7 +96,12 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
   const [win, setWin] = useState<{ title: string; name: string; sub?: string; color: string } | null>(null);
   const [setupOpen, setSetupOpen] = useState(st.phase === 'setup');
 
-  const pool = useMemo(() => students.filter((s) => !st.skipAbsent || s.attendance !== 'absent'), [students, st.skipAbsent]);
+  // 📋 출석 체크 전(모두 '결석' 상태)에는 결석 빼기를 적용하지 않아요 → 아무도 안 남는 문제 방지
+  const attendanceTaken = useMemo(() => students.some((s) => s.attendance && s.attendance !== 'absent'), [students]);
+  const pool = useMemo(
+    () => students.filter((s) => !st.skipAbsent || !attendanceTaken || s.attendance !== 'absent'),
+    [students, st.skipAbsent, attendanceTaken]
+  );
   const byId = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
   const teamById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
 
@@ -110,6 +115,9 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
     const lm = gs.reduce((a, k) => a + (k * (k - 1)) / 2, 0);
     return { n, e, S, byes: S - e, G, gs, lm };
   }, [st.unit, st.size, pool.length, teams.length, st.custom.length]);
+
+  // 설정 단계에서도 빈 대진표를 미리 보여 줘요 (뽑기 전 칸 수 = 예상 팀 수)
+  const ec = st.phase === 'setup' ? Math.max(2, plan.e) : st.entryCount;
 
   // ── 뽑기 순서 만들기 ──
   const startDraw = (over?: Partial<BracketState>) => {
@@ -196,7 +204,7 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
 
   // ── 참가 팀 (지금까지 뽑힌 만큼) ──
   const entries = useMemo(() => {
-    const out = Array.from({ length: st.entryCount }, (_, i) => ({ idx: i, members: [] as Student[], team: null as Team | null, custom: null as CustomEntry | null }));
+    const out = Array.from({ length: ec }, (_, i) => ({ idx: i, members: [] as Student[], team: null as Team | null, custom: null as CustomEntry | null }));
     st.seq.slice(0, st.placed).forEach((x) => {
       if (x.customIdx != null) out[x.entry].custom = st.custom[x.customIdx] || null;
       else if (x.teamId != null) out[x.entry].team = teamById.get(x.teamId) || null;
@@ -216,13 +224,13 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
       const sub = !e.team && st.size > 1 ? e.members.map((m) => m.name).join(' · ') : '';
       return { ...e, color, label, sub, ready: e.team ? true : e.members.length > 0 };
     });
-  }, [st.seq, st.placed, st.entryCount, st.size, st.unit, st.custom, st.seeded, byId, teamById]);
+  }, [st.seq, st.placed, ec, st.size, st.unit, st.custom, st.seeded, byId, teamById]);
   const lastPlacedEntry = st.placed > 0 ? st.seq[st.placed - 1]?.entry : -1;
 
   // ── 토너먼트 ──
-  const S = st.entryCount >= 2 ? Math.pow(2, Math.ceil(Math.log2(st.entryCount))) : 2;
+  const S = ec >= 2 ? Math.pow(2, Math.ceil(Math.log2(ec))) : 2;
   const R = Math.round(Math.log2(S));
-  const slots = useMemo(() => seedOrder(S).map((seed) => (seed <= st.entryCount ? seed - 1 : -1)), [S, st.entryCount]);
+  const slots = useMemo(() => seedOrder(S).map((seed) => (seed <= ec ? seed - 1 : -1)), [S, ec]);
   const participant = (r: number, m: number, side: 'a' | 'b'): number | null => (r === 0 ? slots[2 * m + (side === 'a' ? 0 : 1)] : winnerOf(r - 1, 2 * m + (side === 'a' ? 0 : 1)));
   function winnerOf(r: number, m: number): number | null {
     const a = participant(r, m, 'a');
@@ -285,11 +293,11 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
 
   // ── 리그전 ──
   const groups = useMemo(() => {
-    const G = groupCountFor(st.entryCount);
+    const G = groupCountFor(ec);
     const gs: number[][] = Array.from({ length: G }, () => []);
-    for (let i = 0; i < st.entryCount; i++) gs[i % G].push(i);
+    for (let i = 0; i < ec; i++) gs[i % G].push(i);
     return gs.map((ids, g) => ({ g, name: G === 1 ? '리그' : `${String.fromCharCode(65 + g)}조`, ids, matches: roundRobin(ids) }));
-  }, [st.entryCount]);
+  }, [ec]);
   const standings = (grp: (typeof groups)[number]) => {
     const t = new Map(grp.ids.map((id) => [id, { id, w: 0, d: 0, l: 0, pts: 0 }]));
     let done = 0;
@@ -347,6 +355,31 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
   }, [st.lResults, st.phase, st.kind]);
 
   const set = (patch: Partial<BracketState>) => setSt((p) => ({ ...p, ...patch }));
+  // ↺ 결과 지우기: 뽑힌 이름 · 경기 결과 모두 지우고 빈 대진표로
+  const clearAll = () => {
+    stopDrawMusic();
+    setRoll('');
+    setPop(null);
+    setAdv(null);
+    setWin(null);
+    setSt((p) => ({ ...p, phase: 'setup', entryCount: 0, seq: [], placed: 0, tResults: {}, lResults: {}, celebrated: [] }));
+  };
+  const drawing = st.phase === 'drawing';
+  // 🎲 뽑기 단추 (타이머 아래 · 리그전은 표 위)
+  const drawBar = (
+    <div className="gb-drawbar" data-gb-drawbar>
+      {drawing ? (
+        <button type="button" className="gb-start is-skip" onClick={() => set({ placed: st.seq.length })} data-gb="skip2">
+          ⏩ 바로 모두 배치
+        </button>
+      ) : (
+        <button type="button" className="gb-start" disabled={plan.e < 2} onClick={() => startDraw()} data-gb="start">
+          🎲 {st.phase === 'setup' ? '대진표 뽑기' : '다시 뽑기'}
+        </button>
+      )}
+      {plan.e < 2 && !drawing && <small className="gb-drawbar-warn">참가할 학생(팀)이 2명(팀) 이상이어야 해요</small>}
+    </div>
+  );
   const seg = <T extends string | number>(val: T, opts: [T, string][], onPick: (v: T) => void, dataKey: string) => (
     <div className="gb-seg" role="radiogroup">
       {opts.map(([v, l]) => (
@@ -361,6 +394,7 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
     if (idx === -1) return <div className="gb-chip is-bye">부전승</div>;
     if (idx == null) return <div className="gb-chip is-tbd">-</div>;
     const e = entries[idx];
+    if (!e || (st.phase === 'setup' && !e.ready)) return <div className="gb-chip is-tbd">-</div>;
     return (
       <button
         type="button"
@@ -381,7 +415,6 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
 
   const curSeq = st.phase === 'drawing' ? st.seq[st.placed] : null;
   const curStudent = curSeq?.studentId != null ? byId.get(curSeq.studentId) : null;
-  const drawing = st.phase === 'drawing';
 
   return (
     <div className={`gb ${isLight ? 'is-light' : 'is-dark'}`} data-game-bracket>
@@ -397,67 +430,75 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
         </div>
         <div className="gb-actions">
           <SoundToggle />
-          {st.phase !== 'setup' && (
-            <button type="button" className="gb-btn" onClick={() => setSetupOpen((v) => !v)} data-gb="toggle-setup">
-              ⚙ {setupOpen ? '설정 접기' : '설정'}
-            </button>
-          )}
+          <button type="button" className="gb-btn" onClick={() => setSetupOpen((v) => !v)} data-gb="toggle-setup">
+            ⚙ {setupOpen ? '설정 접기' : '설정'}
+          </button>
           {drawing && (
             <button type="button" className="gb-btn" onClick={() => set({ placed: st.seq.length })} data-gb="skip">
               ⏩ 바로 모두 배치
             </button>
           )}
-          {st.phase === 'done' && (
-            <button type="button" className="gb-btn" onClick={() => set({ tResults: {}, lResults: {}, celebrated: [] })}>
+          {st.phase !== 'setup' && (
+            <button type="button" className="gb-btn" onClick={clearAll} data-gb="clear" title="뽑은 학생 이름과 경기 결과를 모두 지우고 빈 대진표로 돌아가요">
               ↺ 결과 지우기
             </button>
           )}
         </div>
       </div>
 
-      {(setupOpen || st.phase === 'setup') && (
-        <div className="gb-setup">
-          <div className="gb-row">
-            <span>경기 방식</span>
-            {seg<Kind>(st.kind, [['tournament', '🏆 토너먼트'], ['league', '🔄 리그전']], (v) => set({ kind: v }), 'kind')}
-          </div>
-          <div className="gb-row">
-            <span>참가</span>
-            {seg<Unit>(
-              st.unit,
-              [['student', '👤 학생 (팀 나누기)'], ['team', `👥 우리 반 모둠 (${teams.length})`], ...(st.custom.length >= 2 ? ([['custom', `🔢 ${st.customFrom || '점수판'} 팀 (${st.custom.length})`]] as [Unit, string][]) : [])],
-              (v) => set({ unit: v }),
-              'unit'
-            )}
-          </div>
-          {st.unit === 'custom' && (
+      {setupOpen && (
+        <div className="gb-setup" data-gb-setup>
+          <div className="gb-rows">
             <div className="gb-row">
-              <span>대진 정하기</span>
-              {seg<string>(st.seeded ? 'seed' : 'rand', [['seed', '🥇 점수 순위대로 (1위 부전승 우선)'], ['rand', '🎲 무작위 뽑기']], (v) => set({ seeded: v === 'seed' }), 'seed')}
+              <span>경기 방식</span>
+              <div className="gb-ctl">{seg<Kind>(st.kind, [['tournament', '🏆 토너먼트'], ['league', '🔄 리그전']], (v) => set({ kind: v }), 'kind')}</div>
             </div>
-          )}
-          {st.unit === 'student' && (
-            <>
-              <div className="gb-row">
-                <span>한 팀 인원</span>
-                {seg<number>(st.size, [[1, '개인전'], [2, '2명'], [3, '3명'], [4, '4명'], [5, '5명'], [6, '6명']], (v) => set({ size: v }), 'size')}
+            <div className="gb-row">
+              <span>참가</span>
+              <div className="gb-ctl">
+                {seg<Unit>(
+                  st.unit,
+                  [['student', '👤 학생 (팀 나누기)'], ['team', `👥 우리 반 모둠 (${teams.length})`], ...(st.custom.length >= 2 ? ([['custom', `🔢 ${st.customFrom || '점수판'} 팀 (${st.custom.length})`]] as [Unit, string][]) : [])],
+                  (v) => set({ unit: v }),
+                  'unit'
+                )}
               </div>
+            </div>
+            {st.unit === 'custom' && (
               <div className="gb-row">
-                <span>뽑기 순서</span>
-                {seg<Order>(st.order, [['random', '🎲 무작위'], ['boys', '👦 남학생 먼저'], ['girls', '👧 여학생 먼저']], (v) => set({ order: v }), 'order')}
-                <label className="gb-check">
-                  <input type="checkbox" checked={st.skipAbsent} onChange={(e) => set({ skipAbsent: e.target.checked })} /> 결석 학생 빼기
-                </label>
+                <span>대진 정하기</span>
+                <div className="gb-ctl">{seg<string>(st.seeded ? 'seed' : 'rand', [['seed', '🥇 점수 순위대로 (1위 부전승 우선)'], ['rand', '🎲 무작위 뽑기']], (v) => set({ seeded: v === 'seed' }), 'seed')}</div>
               </div>
-            </>
-          )}
-          <div className="gb-row">
-            <span>뽑기 속도</span>
-            {seg<Speed>(st.speed, [['fast', '빠르게'], ['normal', '보통'], ['slow', '천천히']], (v) => set({ speed: v }), 'speed')}
+            )}
+            {st.unit === 'student' && (
+              <>
+                <div className="gb-row">
+                  <span>한 팀 인원</span>
+                  <div className="gb-ctl">{seg<number>(st.size, [[1, '개인전'], [2, '2명'], [3, '3명'], [4, '4명'], [5, '5명'], [6, '6명']], (v) => set({ size: v }), 'size')}</div>
+                </div>
+                <div className="gb-row">
+                  <span>뽑기 순서</span>
+                  <div className="gb-ctl">
+                    {seg<Order>(st.order, [['random', '🎲 무작위'], ['boys', '👦 남학생 먼저'], ['girls', '👧 여학생 먼저']], (v) => set({ order: v }), 'order')}
+                    <label className="gb-check">
+                      <input type="checkbox" checked={st.skipAbsent} onChange={(e) => set({ skipAbsent: e.target.checked })} /> 결석 학생 빼기
+                    </label>
+                  </div>
+                </div>
+              </>
+            )}
+            <div className="gb-row">
+              <span>뽑기 속도</span>
+              <div className="gb-ctl">{seg<Speed>(st.speed, [['fast', '빠르게'], ['normal', '보통'], ['slow', '천천히']], (v) => set({ speed: v }), 'speed')}</div>
+            </div>
           </div>
-          <div className="gb-plan" data-gb-plan>
+          <div className={`gb-plan ${plan.e < 2 ? 'is-warn' : ''}`} data-gb-plan>
             {plan.e < 2 ? (
-              '⚠️ 참가 팀이 2팀 이상이어야 해요.'
+              st.unit === 'team'
+                ? '⚠️ 우리 반 모둠이 2개 이상 있어야 해요. 자리·모둠에서 모둠을 먼저 만들어 주세요.'
+                : st.unit === 'student'
+                ? `⚠️ 참가할 학생이 ${plan.n}명이에요. 학생 명단을 확인해 주세요.`
+                : '⚠️ 참가 팀이 2팀 이상이어야 해요.'
             ) : (
               <>
                 {st.unit === 'student' ? `참가 ${plan.n}명 → ${st.size === 1 ? '개인전' : `${st.size}명씩`} ${plan.e}팀` : st.unit === 'custom' ? `${st.customFrom || '점수판'} ${plan.e}팀${st.seeded ? ' (점수 순위 시드)' : ''}` : `모둠 ${plan.e}팀`}
@@ -465,13 +506,11 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
                 {st.kind === 'tournament'
                   ? `${plan.S}강 토너먼트 · ${plan.e - 1}경기${plan.byes ? ` · 부전승 ${plan.byes}팀` : ''}`
                   : `${plan.G === 1 ? '리그전' : `${plan.G}개 조 (${plan.gs.join('·')}팀)`} · ${plan.lm}경기 (이기면 3점 · 비기면 1점)`}
-                {st.unit === 'student' && st.size > 1 && pool.length % st.size !== 0 && ` · ${pool.length % st.size === 0 ? '' : '몇 팀은 1명 적어요'}`}
+                {st.unit === 'student' && st.size > 1 && pool.length % st.size !== 0 && ' · 몇 팀은 1명 적어요'}
+                {st.unit === 'student' && st.skipAbsent && !attendanceTaken && ' · 아직 출석 체크 전이라 모두 참가해요'}
               </>
             )}
           </div>
-          <button type="button" className="gb-start" disabled={plan.e < 2} onClick={() => startDraw()} data-gb="start">
-            🎲 {st.phase === 'setup' ? '뽑기 시작' : '다시 뽑기'}
-          </button>
         </div>
       )}
 
@@ -490,7 +529,7 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
       )}
 
       {/* ── 토너먼트 (좌우 대칭 · 가운데 결승) ── */}
-      {st.phase !== 'setup' && st.kind === 'tournament' && (() => {
+      {st.kind === 'tournament' && (() => {
         const renderMatch = (r: number, m: number) => {
           const a = participant(r, m, 'a');
           const b = participant(r, m, 'b');
@@ -582,6 +621,7 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
                 <div className="gb-final-timer">
                   <GameTimer storeKey="class_game_timer_bracket" isLight={isLight} compact />
                 </div>
+                {drawBar}
               </div>
             </div>
             {Array.from({ length: Math.max(0, R - 1) }).map((_, i) => sideCol(R - 2 - i, 'R'))}
@@ -590,7 +630,8 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
       })()}
 
       {/* ── 리그전 ── */}
-      {st.phase !== 'setup' && st.kind === 'league' && (
+      {st.kind === 'league' && drawBar}
+      {st.kind === 'league' && (
         <div className="gb-league" data-gb-league>
           {groups.map((grp) => {
             const s = standings(grp);
@@ -665,12 +706,6 @@ export const GameBracket: React.FC<{ students: Student[]; teams: Team[]; isLight
       )}
 
       {st.phase === 'done' && <div className="gb-help">💡 이긴 팀 이름을 누르면 {st.kind === 'tournament' ? '다음 경기로 올라가요' : '결과가 기록돼요 (가운데 vs = 비김)'} · 다시 누르면 취소</div>}
-      {st.phase === 'setup' && (
-        <div className="gb-empty">
-          <Lumi tint={tintFromHex('#6366f1')} face="happy" size={110} />
-          <p>경기 방식과 팀 인원을 고르고 <b>🎲 뽑기 시작</b>을 눌러 주세요.</p>
-        </div>
-      )}
 
       {pop && <MatchPop key={pop.id} name={pop.name} color={pop.color} label={pop.label} onDone={() => setPop(null)} />}
       {finalBanner > 0 && (

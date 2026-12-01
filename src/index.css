@@ -6388,3 +6388,16 @@ html[data-ui-skin="botanical-sage"] .cl-fixed { --fx-bg: linear-gradient(90deg, 
 html[data-ui-skin="cyber-glossy"] .cl-fixed, html.dark .cl-fixed { --fx-bg: linear-gradient(90deg, rgba(30, 41, 82, .85) 0%, rgba(15, 23, 42, .8) 100%); --fx-ink: #D6ECFF; --fx-line: rgba(56, 189, 248, .25); --fx-shadow: rgba(0, 0, 0, .3); --fx-tool: #0891B2;
   --fx-on-bg: linear-gradient(90deg, #0891B2 0%, #2563EB 55%, #7C3AED 100%); --fx-on-ink: #fff; --fx-ring: #38BDF8; --fx-glow: rgba(56, 189, 248, .5); }
 .cl-fx-bar.is-on .cl-fx-bar-label b { text-shadow: 0 1px 2px rgba(0,0,0,.18); }
+
+/* 🏆 대진표 v1.1.61: 설정 가로 배치(1행 항목 · 2행 내용) · 타이머 아래 뽑기 단추 */
+.gb-setup { max-height: none; gap: 10px; }
+.gb-rows { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 26px; }
+.gb-rows .gb-row { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 6px; }
+.gb-rows .gb-row > span { width: auto; padding-left: 4px; }
+.gb-ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gb-plan.is-warn { background: #fff7ed; color: #9a3412; border-color: #fb923c; }
+.gb-drawbar { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 10px; }
+.gb-drawbar .gb-start { align-self: center; font-size: 17px; padding: 11px 26px; }
+.gb-start.is-skip { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+.gb-drawbar-warn { font-size: 12px; font-weight: 800; color: #b45309; }
+.gb-league + .gb-drawbar, .gb-drawbar + .gb-league { margin-top: 6px; }
