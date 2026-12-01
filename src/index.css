@@ -6314,24 +6314,24 @@ html.dashboard-collapsed .cl-win-drag { display: none; }
 /* =========================================================================
    📌 v1.1.59 고정 모드 (캔디바 + 스크롤 없는 위젯 영역)
    ========================================================================= */
-.cl-fixed { position: relative; flex: 1 1 auto; min-height: 0; height: 100%; width: 100%; display: flex; gap: 14px; padding: 24px 12px 12px; box-sizing: border-box; overflow: hidden; }
-.cl-fx-rail { flex: 0 0 clamp(170px, 19%, 260px); display: flex; flex-direction: column; gap: clamp(3px, calc(60px / var(--fx-n, 6)), 10px); min-height: 0; padding: 4px 6px 4px 2px; }
-.cl-fx-bar { position: relative; flex: 1 1 0; max-height: 64px; min-height: 20px; container-type: size; display: flex; align-items: center; border-radius: 10px; padding: 0 6px 0 clamp(10px, 9cqw, 20px); cursor: pointer; user-select: none; outline: none;
-  background: linear-gradient(90deg, #fde4ef 0%, #fdf1da 100%); color: #6b3a1f; border: 1.5px solid rgba(244, 170, 120, 0.35);
-  box-shadow: 0 2px 6px rgba(190, 120, 80, 0.12), inset 0 1px 0 rgba(255,255,255,.8); transition: transform .18s cubic-bezier(.34,1.56,.64,1), box-shadow .2s, background .25s; }
-.cl-fx-bar:hover { transform: translateX(3px); box-shadow: 0 6px 14px rgba(236, 72, 153, 0.18); }
+.cl-fixed { position: relative; flex: 1 1 auto; min-height: 0; height: 100%; width: 100%; display: flex; gap: 14px; padding: 54px 12px 12px; box-sizing: border-box; overflow: hidden; }
+.cl-fx-rail { flex: 0 0 clamp(170px, 19%, 260px); display: flex; flex-direction: column; gap: clamp(3px, calc(48px / var(--fx-n, 6)), 7px); min-height: 0; padding: 4px 6px 4px 2px; }
+.cl-fx-bar { position: relative; flex: 1 1 0; max-height: 42px; min-height: 18px; container-type: size; display: flex; align-items: center; border-radius: 9px; padding: 0 5px 0 clamp(10px, 8cqw, 16px); cursor: pointer; user-select: none; outline: none;
+  background: var(--fx-bg); color: var(--fx-ink); border: 1.5px solid var(--fx-line);
+  box-shadow: 0 2px 6px var(--fx-shadow), inset 0 1px 0 rgba(255,255,255,.6); transition: transform .18s cubic-bezier(.34,1.56,.64,1), box-shadow .2s, background .25s; }
+.cl-fx-bar:hover { transform: translateX(3px); box-shadow: 0 6px 14px var(--fx-shadow); }
 .cl-fx-bar:focus-visible { box-shadow: 0 0 0 3px rgba(99,102,241,.5); }
-.cl-fx-bar-label { display: flex; align-items: center; gap: .4em; min-width: 0; flex: 1 1 auto; font-size: clamp(11px, min(38cqh, 11cqw), 21px); }
+.cl-fx-bar-label { display: flex; align-items: center; gap: .4em; min-width: 0; flex: 1 1 auto; font-size: clamp(11px, min(44cqh, 10cqw), 16px); }
 .cl-fx-bar-label i { font-style: normal; flex: none; }
 .cl-fx-bar-label b { font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cl-fx-bar-tools { display: flex; gap: 4px; flex: none; opacity: 0; transform: translateX(6px); transition: opacity .18s, transform .18s; pointer-events: none; }
 .cl-fx-bar:hover .cl-fx-bar-tools, .cl-fx-bar:focus-within .cl-fx-bar-tools { opacity: 1; transform: none; pointer-events: auto; }
 @media (hover: none) { .cl-fx-bar-tools { opacity: 1; transform: none; pointer-events: auto; } }
-.cl-fx-tool { width: clamp(20px, 62cqh, 30px); height: clamp(20px, 62cqh, 30px); border-radius: 7px; display: grid; place-items: center; background: rgba(255,255,255,.92); color: #be185d; border: 1px solid rgba(236,72,153,.35); box-shadow: 0 2px 6px rgba(190,24,93,.18); transition: transform .15s, background .15s; }
-.cl-fx-tool:hover { transform: scale(1.12); background: #fff; color: #9d174d; }
+.cl-fx-tool { width: clamp(16px, 70cqh, 26px); height: clamp(16px, 70cqh, 26px); border-radius: 6px; display: grid; place-items: center; background: rgba(255,255,255,.92); color: var(--fx-tool); border: 1px solid var(--fx-line); box-shadow: 0 2px 6px var(--fx-shadow); transition: transform .15s, background .15s; }
+.cl-fx-tool:hover { transform: scale(1.12); background: #fff; }
 /* ✨ 사용 중인 위젯: 색이 바뀌고 테두리가 반짝여요 */
-.cl-fx-bar.is-on { background: linear-gradient(90deg, #f472b6 0%, #f59e9e 45%, #fbd46d 100%); color: #4a1d0a; border: 2px solid #fff;
-  box-shadow: 0 0 0 2.5px #f59e0b, 0 0 14px 3px rgba(251, 146, 60, .55), inset 0 1px 0 rgba(255,255,255,.6); animation: clFxGlow 2.2s ease-in-out infinite; }
+.cl-fx-bar.is-on { background: var(--fx-on-bg); color: var(--fx-on-ink); border: 2px solid #fff;
+  box-shadow: 0 0 0 2px var(--fx-ring), 0 0 12px 3px var(--fx-glow), inset 0 1px 0 rgba(255,255,255,.6); animation: clFxGlow 2.2s ease-in-out infinite; }
 .cl-fx-bar.is-on::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden;
   background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.55) 45%, transparent 60%) no-repeat; background-size: 220% 100%; animation: clFxShine 2.6s ease-in-out infinite; }
 .cl-fx-bar.is-full { box-shadow: 0 0 0 2.5px #8b5cf6, 0 0 16px 4px rgba(139, 92, 246, .5), inset 0 1px 0 rgba(255,255,255,.6); }
@@ -6343,7 +6343,7 @@ html.dashboard-collapsed .cl-win-drag { display: none; }
     radial-gradient(circle, #22c55e 0 2px, transparent 2.5px) 14px 95% / 10px 10px no-repeat,
     radial-gradient(circle, #a855f7 0 2px, transparent 2.5px) 22px 45% / 10px 10px no-repeat;
   animation: clFxTwinkle 1.6s ease-in-out infinite; }
-@keyframes clFxGlow { 0%,100% { box-shadow: 0 0 0 2.5px #f59e0b, 0 0 10px 2px rgba(251,146,60,.45), inset 0 1px 0 rgba(255,255,255,.6); } 50% { box-shadow: 0 0 0 2.5px #fb923c, 0 0 20px 6px rgba(251,146,60,.7), inset 0 1px 0 rgba(255,255,255,.6); } }
+@keyframes clFxGlow { 0%,100% { box-shadow: 0 0 0 2px var(--fx-ring), 0 0 8px 2px var(--fx-glow), inset 0 1px 0 rgba(255,255,255,.6); } 50% { box-shadow: 0 0 0 2px var(--fx-ring), 0 0 18px 5px var(--fx-glow), inset 0 1px 0 rgba(255,255,255,.6); } }
 @keyframes clFxShine { 0% { background-position: 160% 0; } 60%,100% { background-position: -60% 0; } }
 @keyframes clFxTwinkle { 0%,100% { opacity: .35; transform: translateY(-50%) scale(.9); } 50% { opacity: 1; transform: translateY(-50%) scale(1.08); } }
 .cl-fx-empty { font-size: 12px; font-weight: 800; color: #94a3b8; padding: 8px; }
@@ -6372,7 +6372,19 @@ html.dashboard-collapsed .cl-win-drag { display: none; }
 .cl-fx-frame.is-pop { animation: none; }
 
 /* 🎨 위젯 영역 설정 루미: 블루베리 색 + 조금 더 위로 */
-.cl-canvas-row, .cl-canvas-panel { overflow: clip !important; overflow-clip-margin: 26px; }
-.cc-slide.cc-has-lumi { top: -22px !important; align-items: flex-start; }
+.cc-slide.cc-has-lumi { top: 2px !important; align-items: flex-start; }
 .cc-handle.cc-lumi { background: radial-gradient(circle at 50% 38%, #ffffff 0%, #e0e7ff 55%, #c7d2fe 100%); border: 1.5px solid #818cf8; box-shadow: 0 6px 18px rgba(99,102,241,.38), 0 0 0 3px rgba(165,180,252,.28); }
 .cc-lumi-gear { background: linear-gradient(135deg, #6366f1, #a855f7); }
+
+/* 🎨 고정 모드 캔디바: 적용 중인 테마 색을 따라가요 (v1.1.60) */
+.cl-fixed { --fx-bg: linear-gradient(90deg, #EAF1FF 0%, #F6F9FE 100%); --fx-ink: #1E3A8A; --fx-line: rgba(37, 99, 235, .22); --fx-shadow: rgba(37, 99, 235, .12); --fx-tool: #2563EB;
+  --fx-on-bg: linear-gradient(90deg, #2563EB 0%, #4F86F7 55%, #8DB8FF 100%); --fx-on-ink: #fff; --fx-ring: #2563EB; --fx-glow: rgba(59, 130, 246, .5); }
+html[data-ui-skin="lavender-fog"] .cl-fixed { --fx-bg: linear-gradient(90deg, #EEE7FF 0%, #F8F2FC 100%); --fx-ink: #4C2A99; --fx-line: rgba(116, 87, 245, .25); --fx-shadow: rgba(116, 87, 245, .14); --fx-tool: #7457F5;
+  --fx-on-bg: linear-gradient(90deg, #7457F5 0%, #A855F7 55%, #E879C9 100%); --fx-on-ink: #fff; --fx-ring: #7457F5; --fx-glow: rgba(168, 85, 247, .5); }
+html[data-ui-skin="ember-sunset"] .cl-fixed { --fx-bg: linear-gradient(90deg, #FBE6D2 0%, #FCF4E8 100%); --fx-ink: #7C3A12; --fx-line: rgba(201, 103, 18, .25); --fx-shadow: rgba(201, 103, 18, .14); --fx-tool: #C96712;
+  --fx-on-bg: linear-gradient(90deg, #C96712 0%, #E8913E 55%, #FFC07C 100%); --fx-on-ink: #fff; --fx-ring: #C96712; --fx-glow: rgba(234, 140, 60, .55); }
+html[data-ui-skin="botanical-sage"] .cl-fixed { --fx-bg: linear-gradient(90deg, #E2F0E6 0%, #F3F8F1 100%); --fx-ink: #1F5132; --fx-line: rgba(63, 143, 95, .26); --fx-shadow: rgba(63, 143, 95, .14); --fx-tool: #3F8F5F;
+  --fx-on-bg: linear-gradient(90deg, #3F8F5F 0%, #64AE73 55%, #A9D38A 100%); --fx-on-ink: #fff; --fx-ring: #3F8F5F; --fx-glow: rgba(100, 174, 115, .5); }
+html[data-ui-skin="cyber-glossy"] .cl-fixed, html.dark .cl-fixed { --fx-bg: linear-gradient(90deg, rgba(30, 41, 82, .85) 0%, rgba(15, 23, 42, .8) 100%); --fx-ink: #D6ECFF; --fx-line: rgba(56, 189, 248, .25); --fx-shadow: rgba(0, 0, 0, .3); --fx-tool: #0891B2;
+  --fx-on-bg: linear-gradient(90deg, #0891B2 0%, #2563EB 55%, #7C3AED 100%); --fx-on-ink: #fff; --fx-ring: #38BDF8; --fx-glow: rgba(56, 189, 248, .5); }
+.cl-fx-bar.is-on .cl-fx-bar-label b { text-shadow: 0 1px 2px rgba(0,0,0,.18); }
