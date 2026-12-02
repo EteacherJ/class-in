@@ -82,9 +82,10 @@ export const BUILTIN_PRESETS: SeqPreset[] = [
     targetSec: 2400,
     builtin: true,
     stages: [
-      { name: '준비 단계', sec: 600, note: '교과서와 필기도구를 준비해요', emoji: '📝', color: SEQ_COLORS[0] },
+      { name: '준비 단계', sec: 300, note: '교과서와 필기도구를 준비해요', emoji: '📝', color: SEQ_COLORS[0] },
       { name: '활동 단계', sec: 1200, note: '모둠별로 활동해요', emoji: '🧩', color: SEQ_COLORS[1] },
       { name: '발표 단계', sec: 600, note: '모둠별로 발표하고 박수로 응원해요', emoji: '🎤', color: SEQ_COLORS[2] },
+      { name: '정리 단계', sec: 300, note: '배운 점을 정리하고 자리를 정돈해요', emoji: '🧹', color: SEQ_COLORS[6] },
     ],
   },
   {
@@ -284,6 +285,9 @@ export const seqPatch = (patch: Partial<SeqState>) => upd((s) => ({ ...s, ...pat
 export const seqUpdateStage = (id: string, patch: Partial<SeqStage>) =>
   upd((s) => ({ ...s, stages: s.stages.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
 export const seqRemoveStage = (id: string) => upd((s) => ({ ...s, stages: s.stages.filter((x) => x.id !== id) }));
+/** ↺ 처음 상태로: 기본 4단계(준비 → 활동 → 발표 → 정리 · 40분)로 되돌리고 멈춰요 (알림 설정은 그대로) */
+export const seqResetToDefault = () =>
+  upd((s) => ({ ...s, ...fromPreset(BUILTIN_PRESETS[0]), running: false, anchor: 0, elapsedAt: 0, done: false }));
 export const seqMoveStage = (id: string, dir: -1 | 1) =>
   upd((s) => {
     const i = s.stages.findIndex((x) => x.id === id);

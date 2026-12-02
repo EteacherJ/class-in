@@ -188,28 +188,76 @@ export function playWidgetSnapSound(customMode?: WidgetSfxMode): void {
   } catch {}
 }
 
-/**
- * 전역 사운드 활성화 여부를 반환합니다.
- * localStorage에 저장된 class_dashboard_widget_sound_enabled 값을 우선 확인합니다.
+/* ── 🔊 효과음 켜기/끄기: '위젯 영역(메인)'과 '보조화면'을 따로 저장해요 (v1.1.63) ──
+ *  - 메인 창: class_dashboard_widget_sound_enabled (하단 독 🔊 단추)
+ *  - 보조화면(?mode=display 창 · 메인 안의 보조화면 미리보기): class_display_sound_enabled (보조화면 위쪽 🔊 단추)
  */
-export function isGlobalSoundEnabled(): boolean {
+const MAIN_SOUND_KEY = 'class_dashboard_widget_sound_enabled';
+export const DISPLAY_SOUND_KEY = 'class_display_sound_enabled';
+const isDisplayWindow = (() => {
   try {
-    const saved = localStorage.getItem('class_dashboard_widget_sound_enabled');
-    if (saved !== null) {
-      return saved === 'true';
-    }
+    return typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mode') === 'display';
+  } catch {
+    return false;
+  }
+})();
+let displayScopeDepth = 0;
+/** 보조화면 화면이 그려져 있는 동안(메인 안 미리보기 포함) 소리를 '보조화면' 설정으로 판단해요 */
+export function enterDisplaySoundScope(): () => void {
+  displayScopeDepth++;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    displayScopeDepth = Math.max(0, displayScopeDepth - 1);
+  };
+}
+const readBool = (key: string, dflt: boolean) => {
+  try {
+    const v = localStorage.getItem(key);
+    if (v !== null) return v === 'true';
   } catch { }
-  return globalSoundEnabled;
+  return dflt;
+};
+/** 보조화면 효과음 켜짐? */
+export function isDisplaySoundEnabled(): boolean {
+  return readBool(DISPLAY_SOUND_KEY, true);
+}
+export function setDisplaySoundEnabled(enabled: boolean): void {
+  try {
+    localStorage.setItem(DISPLAY_SOUND_KEY, String(enabled));
+  } catch { }
+  try {
+    window.dispatchEvent(new Event('classin:display-sound'));
+  } catch { }
 }
 
 /**
- * 전역 사운드 활성화 상태를 변경하고 localStorage에 동기화합니다.
+ * 지금 창(영역)의 효과음이 켜져 있는지 — 보조화면이면 보조화면 설정, 아니면 위젯 영역(메인) 설정
+ */
+export function isGlobalSoundEnabled(): boolean {
+  if (isDisplayWindow || displayScopeDepth > 0) return isDisplaySoundEnabled();
+  return readBool(MAIN_SOUND_KEY, globalSoundEnabled);
+}
+
+/**
+ * 위젯 영역(메인) 효과음 켜기/끄기 — 보조화면 설정은 건드리지 않아요
  */
 export function setGlobalSoundEnabled(enabled: boolean): void {
   globalSoundEnabled = enabled;
   try {
-    localStorage.setItem('class_dashboard_widget_sound_enabled', String(enabled));
+    localStorage.setItem(MAIN_SOUND_KEY, String(enabled));
+    localStorage.setItem('class_dashboard_widget_move_sound', String(enabled));
   } catch { }
+  try {
+    window.dispatchEvent(new Event('classin:main-sound'));
+  } catch { }
+}
+
+/** 효과음용 오디오: 소리가 꺼져 있으면 null (멈추기 · 정리용은 getAudioContext 그대로 쓰기) */
+export function getSfxContext(): AudioContext | null {
+  if (!isGlobalSoundEnabled()) return null;
+  return getAudioContext();
 }
 
 export function getAudioContext(): AudioContext | null {
@@ -398,6 +446,7 @@ export function playSelectedChime(soundType: ChimeSoundType = 'school_4tone'): v
 }
 
 export function playClassroomChime(): void {
+  if (!isGlobalSoundEnabled()) return;
   playSelectedChime('school_4tone');
 }
 

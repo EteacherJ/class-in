@@ -4,7 +4,7 @@
  *  - 1분 전 · 30초 전 · 10초 전 · 끝 같은 시점에 루미 팝업과 함께 울려요
  */
 import { useEffect, useState } from 'react';
-import { getAudioContext } from './audio';
+import { getAudioContext, getSfxContext } from './audio';
 
 export type TimerSoundId = 'xylo' | 'magic' | 'bubble' | 'coin' | 'musicbox' | 'cuckoo' | 'boing' | 'fanfare' | 'mute';
 export type PickSpinId = 'drum' | 'tick' | 'slot' | 'rise' | 'mute';
@@ -221,7 +221,7 @@ function loudOut(ctx: AudioContext, volume: number): GainNode {
 
 export function playTimerSound(id: TimerSoundId, volume = 0.85, repeat = 1) {
   if (id === 'mute' || volume <= 0) return;
-  const ctx = getAudioContext();
+  const ctx = getSfxContext();
   if (!ctx) return;
   try {
     if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
@@ -233,7 +233,7 @@ export function playTimerSound(id: TimerSoundId, volume = 0.85, repeat = 1) {
 
 /** 마지막 5초 똑딱 */
 export function playTimerTick(sec: number, volume = 0.7) {
-  const ctx = getAudioContext();
+  const ctx = getSfxContext();
   if (!ctx || volume <= 0) return;
   try {
     const master = loudOut(ctx, volume * 0.8);
@@ -263,7 +263,7 @@ function noise(ctx: AudioContext) {
 /** 🎲 뽑는 동안 한 번씩 울리는 소리 (progress: 0 → 1 로 갈수록 커지고 높아져요) */
 export function playPickTick(id: PickSpinId, progress: number, volume = 0.7) {
   if (id === 'mute' || volume <= 0) return;
-  const ctx = getAudioContext();
+  const ctx = getSfxContext();
   if (!ctx) return;
   try {
     const p = Math.max(0, Math.min(1, progress));

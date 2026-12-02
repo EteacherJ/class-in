@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { isGlobalSoundEnabled } from '../utils/audio';
 import { createPortal } from 'react-dom';
 import type { ClassConfig } from '../types';
 import { pickLeaveMessage, SEASON_EMOJI, seasonOf, toLeaveWx } from '../utils/leaveMessages';
@@ -182,6 +183,7 @@ const rnd = (i: number) => {
 
 const playChime = () => {
   try {
+    if (!isGlobalSoundEnabled()) return;
     const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
     if (!AC) return;
     const ctx = new AC();

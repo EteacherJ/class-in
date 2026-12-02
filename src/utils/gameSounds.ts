@@ -5,7 +5,7 @@
  * - 게임 소리 켜기/끄기(dm_game_sound)를 따라요.
  *   (예전엔 '위젯 이동 효과음' 끄기에도 같이 꺼져서 소리가 안 났어요 → 타이머 · 뽑기 소리처럼 따로 동작)
  */
-import { getAudioContext } from './audio';
+import { getAudioContext, getSfxContext } from './audio';
 
 const KEY = 'dm_game_sound';
 export const isGameSoundOn = () => {
@@ -24,7 +24,7 @@ export const setGameSoundOn = (on: boolean) => {
 };
 const ready = () => {
   if (!isGameSoundOn()) return null;
-  const ctx = getAudioContext();
+  const ctx = getSfxContext();
   if (!ctx) return null;
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
@@ -219,7 +219,7 @@ export function stopVictoryMusic(immediate = false) {
 
 /** ⏰ 남은 시간 알림 (게임 소리 끄기와 상관없이): 60초 = 딩동 2번, 30초 = 더 급한 3번 */
 export function playTimeWarning(sec: number) {
-  const ctx = getAudioContext();
+  const ctx = getSfxContext();
   if (!ctx) return;
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   const t = ctx.currentTime;
@@ -232,7 +232,7 @@ export function playTimeWarning(sec: number) {
 }
 /** ⏱ 마지막 5초 째깍 */
 export function playTimeTick(left: number) {
-  const ctx = getAudioContext();
+  const ctx = getSfxContext();
   if (!ctx) return;
   const t = ctx.currentTime;
   tone(ctx, ctx.destination, left <= 1 ? 1320 : 990, t, 0.09, 'square', 0.06);

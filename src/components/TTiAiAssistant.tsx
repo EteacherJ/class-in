@@ -44,15 +44,16 @@ import { sampleSchoolMeals, initialDDays } from '../data/mealAndDDayData';
 import { getTodayOrNextCommemorativeDay } from './Header';
 
 import { LUMI_TOGGLE_EVENT } from '../constants/shortcuts';
+import { getSfxContext } from '../utils/audio';
 import { isMotionPaused } from '../utils/motion';
 /* ========================================================================= */
 /* 🔊 Web Audio API 기반 루미 전용 귀여운 숏 효과음 (Chatter SFX)            */
 /* ========================================================================= */
 const playLumiSfx = (type: 'chatter' | 'dock' | 'magic' | 'pop' = 'chatter') => {
   try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    // 🔇 효과음을 끄면 루미 소리도 나지 않아요 (매번 새 오디오를 만들지 않고 공용 오디오 사용)
+    const ctx = getSfxContext();
+    if (!ctx) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 

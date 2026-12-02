@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { OwnerBadge } from './OwnerBadge';
 import { GachaPick } from './picker/GachaPick';
 import { MorningActivityCard } from './MorningActivityCard';
@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import {
   Clock,
   Volume2,
+  VolumeX,
   Users,
   Coffee,
   Sparkles,
@@ -75,7 +76,7 @@ import {
   initialRoles,
   initialTeams,
 } from '../data/initialData';
-import { playCelebrateSound, playSelectedChime } from '../utils/audio';
+import { playCelebrateSound, playSelectedChime, enterDisplaySoundScope, isDisplaySoundEnabled, setDisplaySoundEnabled, DISPLAY_SOUND_KEY } from '../utils/audio';
 import { THEME_CONFIGS, getTheme, resolveIsDarkMode } from '../utils/theme';
 import { getDayTypeInfo } from '../utils/koreanHolidays';
 import { TigerStatusCharacter, TigerStatus } from './TigerStatusCharacter';
@@ -872,6 +873,19 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
   onClose,
   onOpenDetached,
 }) => {
+  // 🔊 보조화면 효과음은 위젯 영역(메인)과 따로 켜고 꺼요 (이 화면이 떠 있는 동안 보조화면 설정을 따라요)
+  useLayoutEffect(() => enterDisplaySoundScope(), []);
+  const [dispSoundOn, setDispSoundOn] = useState<boolean>(isDisplaySoundEnabled);
+  useEffect(() => {
+    const re = () => setDispSoundOn(isDisplaySoundEnabled());
+    const onStorage = (e: StorageEvent) => e.key === DISPLAY_SOUND_KEY && re();
+    window.addEventListener('classin:display-sound', re);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('classin:display-sound', re);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
   // 대화면 좌석 배치도 시점 및 모드(모둠좌석 / 개인좌석), 열 수 설정
   const [seatingPerspective, setSeatingPerspective] = useSeatingPerspective();
   // 👩‍🏫 교사 시점 / 🧒 학생 시점 전환 (대시보드 자리·모둠 위젯과 함께 바뀜)
@@ -1510,24 +1524,35 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
     return (localStorage.getItem('class_clean_checklist_scale') as any) || 'md';
   });
 
-  // 🔔 차임벨 집중 팝업 알림 (사용자 요청: 차임벨 클릭 시 보조 모니터에만 팝업 송출)
-  const [chimePopup, setChimePopup] = useState<string | null>(null);
-
+  // 🔔 차임벨 집중 팝업 알림 (차임벨을 누르면 보조화면 가운데에 크게 · 문구는 환경설정 1단계에서)
+  const [chimePopup, setChimePopup] = useState<{ title: string; text: string; n: number } | null>(null);
+  const chimeTimerRef = useRef<number | undefined>(undefined);
   useEffect(() => {
+    const show = () => {
+      let title = '';
+      let text = '';
+      try {
+        const c = JSON.parse(localStorage.getItem('class_dashboard_config') || localStorage.getItem('class_config') || '{}');
+        title = String(c.chimeTitle || '').trim();
+        text = String(c.chimeText || '').trim();
+      } catch {}
+      setChimePopup({ title: title || '집중할 시간이에요!', text: text || '하던 일을 멈추고 선생님을 바라봐요', n: Date.now() });
+      try {
+        playSelectedChime('school_4tone');
+      } catch {}
+      window.clearTimeout(chimeTimerRef.current);
+      chimeTimerRef.current = window.setTimeout(() => setChimePopup(null), 6000);
+    };
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === 'class_dashboard_chime_trigger' && e.newValue) {
-        setChimePopup('🔔 집중할 시간입니다! 앞의 선생님을 주목해 주세요.');
-        try {
-          playSelectedChime('school_4tone');
-        } catch {}
-        const timer = setTimeout(() => {
-          setChimePopup(null);
-        }, 3500);
-        return () => clearTimeout(timer);
-      }
+      if (e.key === 'class_dashboard_chime_trigger' && e.newValue) show();
     };
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    window.addEventListener('classin:chime', show);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('classin:chime', show);
+      window.clearTimeout(chimeTimerRef.current);
+    };
   }, []);
 
   // 디스플레이 화면 비율 및 윈도우 크기에 따른 자동 폰트 크기 조절 (요구사항 7)
@@ -4350,11 +4375,14 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
           <div className="dm-greet-bubble">{lumiGreet.text}</div>
         </div>
       )}
-      {/* 🔔 차임벨 집중 팝업 알림 (보조 모니터 전용) */}
+      {/* 🔔 차임벨 집중 알림창: 화면 가운데 크게 · 파스텔 붉은 그라데이션 (누르면 닫혀요) */}
       {chimePopup && (
-        <div className="fixed top-8 inset-x-0 mx-auto max-w-lg z-50 animate-bounce p-4 rounded-3xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-2xl border-2 border-white backdrop-blur-xl flex items-center justify-center gap-3">
-          <span className="text-3xl animate-pulse">🔔</span>
-          <span className="font-black text-base sm:text-lg tracking-tight text-center">{chimePopup}</span>
+        <div className="dm-chime-back" key={chimePopup.n} onClick={() => setChimePopup(null)} data-dm-chime role="alertdialog" aria-label={chimePopup.title}>
+          <div className="dm-chime-card">
+            <div className="dm-chime-bell" aria-hidden>🔔</div>
+            <div className="dm-chime-title">{chimePopup.title}</div>
+            <div className="dm-chime-text">{chimePopup.text}</div>
+          </div>
         </div>
       )}
 
@@ -5064,6 +5092,22 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
             <button type="button" onClick={() => setTouchMode(!prefs.touch)} className={`dm-qbtn ${prefs.touch ? 'is-on' : ''}`} title="전자칠판 터치 모드: 버튼과 글자를 크게" data-dm-touch>
               <Hand className="w-3.5 h-3.5" />
               <span>터치</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !dispSoundOn;
+                setDisplaySoundEnabled(next);
+                setDispSoundOn(next);
+                if (next) setTimeout(() => playSelectedChime('bell_ding'), 30);
+              }}
+              className={`dm-qbtn ${dispSoundOn ? 'is-on' : 'is-mute'}`}
+              title={dispSoundOn ? '보조화면 효과음 켜짐 (누르면 끄기) · 위젯 영역 소리와 따로 설정돼요' : '보조화면 효과음 꺼짐 (누르면 켜기)'}
+              aria-pressed={dispSoundOn}
+              data-dm-sound
+            >
+              {dispSoundOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              <span>{dispSoundOn ? '소리' : '소리 끔'}</span>
             </button>
             <button type="button" onClick={() => updateState({ isBlanked: true })} className="dm-qbtn is-blank" title="잠깐 가리기 (B 키)" data-dm-blank>
               <EyeOff className="w-3.5 h-3.5" />

@@ -1538,6 +1538,32 @@ export const ClassSettingsModal: React.FC<ClassSettingsModalProps> = ({
                 {/* 📍 날씨 위치 (자동 / 직접 지정) */}
                 <WeatherLocationSetting onShowToast={onShowToast} />
 
+                {/* 🔔 차임벨 알림창 문구 (차임벨을 누르면 보조화면 가운데에 크게 떠요) */}
+                <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-xs" data-chime-setting>
+                  <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">🔔 차임벨 알림창 문구 <span className="text-[10px] text-slate-400 font-normal">(차임벨을 누르면 보조화면 가운데에 크게 떠요)</span></label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      maxLength={30}
+                      value={tempConfig.chimeTitle ?? ''}
+                      onChange={(e) => setTempConfig({ ...tempConfig, chimeTitle: e.target.value })}
+                      placeholder="큰 문구 (기본: 집중할 시간이에요!)"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-rose-400 font-bold"
+                      data-chime-title
+                    />
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={tempConfig.chimeText ?? ''}
+                      onChange={(e) => setTempConfig({ ...tempConfig, chimeText: e.target.value })}
+                      placeholder="작은 문구 (기본: 하던 일을 멈추고 선생님을 바라봐요)"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-rose-400 font-medium"
+                      data-chime-text
+                    />
+                  </div>
+                  <p className="mt-1 text-[10.5px] text-slate-500 dark:text-slate-400 font-bold">비워 두면 기본 문구가 나와요. [저장]을 누르면 다음 차임벨부터 바뀌어요.</p>
+                </div>
+
                 {/* 🕒 교사 출퇴근 시간 및 방학 D-Day 일정 설정 */}
                 <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
                   <div>

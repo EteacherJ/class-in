@@ -589,20 +589,27 @@ export default function App() {
     return isGlobalSoundEnabled();
   });
 
+  // 잠금 화면 · 설정 루미 등 다른 곳에서 바꿔도 독 단추가 같은 상태를 보여 줘요
+  useEffect(() => {
+    const on = () => setIsWidgetMoveSoundEnabled(isGlobalSoundEnabled());
+    window.addEventListener('classin:main-sound', on);
+    return () => window.removeEventListener('classin:main-sound', on);
+  }, []);
+
   const handleToggleWidgetMoveSound = () => {
-    setIsWidgetMoveSoundEnabled((prev) => {
-      const next = !prev;
-      setGlobalSoundEnabled(next);
-      try {
-        localStorage.setItem('class_dashboard_widget_move_sound', String(next));
-      } catch { }
-      showToast(
-        next
-          ? '🔊 전체 효과음(위젯 이동 & 내부 기능 사운드)이 켜졌습니다.'
-          : '🔇 전체 효과음(위젯 이동 & 내부 기능 사운드)이 음소거되었습니다.'
-      );
-      return next;
-    });
+    const next = !isWidgetMoveSoundEnabled;
+    setGlobalSoundEnabled(next);
+    setIsWidgetMoveSoundEnabled(next);
+    // 끈 상태에서 다시 켰는데 이동 효과음 종류가 '끄기'였다면 기본 효과음으로
+    if (next && getWidgetSfxMode() === 'mute') {
+      setLocalWidgetSfxMode('default');
+      setWidgetSfxMode('default');
+    }
+    showToast(
+      next
+        ? '🔊 위젯 영역 효과음을 켰어요. (보조화면 소리는 보조화면 위쪽 🔊 단추로 따로 켜고 꺼요)'
+        : '🔇 위젯 영역 효과음을 모두 껐어요. 루미 · 상단 메뉴 · 위젯 소리가 나지 않아요. (보조화면 소리는 따로)'
+    );
   };
 
   // 🔊 위젯 이동/착지 효과음 모드 (기본 효과음 -> 🔔 차임벨 -> 🫧 버블 팝 -> 🔇 음소거 순환)
@@ -614,9 +621,17 @@ export default function App() {
     const nextMode = modes[nextIdx];
     setLocalWidgetSfxMode(nextMode);
     setWidgetSfxMode(nextMode);
+    // 🔇 '효과음 끄기'를 고르면 위젯 영역 소리(루미 · 메뉴 · 위젯)도 모두 꺼져요 · 다시 고르면 켜져요
+    if (nextMode === 'mute' && isGlobalSoundEnabled()) {
+      setGlobalSoundEnabled(false);
+      setIsWidgetMoveSoundEnabled(false);
+    } else if (nextMode !== 'mute' && !isGlobalSoundEnabled()) {
+      setGlobalSoundEnabled(true);
+      setIsWidgetMoveSoundEnabled(true);
+    }
 
     if (nextMode === 'mute') {
-      showToast('🔇 [효과음] 음소거 모드로 전환되었습니다.');
+      showToast('🔇 위젯 영역 효과음을 모두 껐어요. (루미 · 상단 메뉴 · 위젯 소리 포함)');
     } else {
       playWidgetSnapSound(nextMode);
       const labels: Record<WidgetSfxMode, string> = {
@@ -4545,6 +4560,10 @@ export default function App() {
     playSelectedChime('school_4tone');
     try {
       localStorage.setItem('class_dashboard_chime_trigger', String(Date.now()));
+    } catch { }
+    // 같은 창 안의 보조화면 미리보기에도 알려요 (storage 이벤트는 다른 창에만 가요)
+    try {
+      window.dispatchEvent(new Event('classin:chime'));
     } catch { }
   };
 

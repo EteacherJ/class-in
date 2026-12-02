@@ -3,7 +3,7 @@
  *  - 오락실 뽑기 기계 느낌의 통통 튀는 8마디 반복곡
  *  - startSeatBgm() / stopSeatBgm() / setSeatBgmLevel('intro' | 'play')
  */
-import { getAudioContext } from './audio';
+import { getAudioContext, getSfxContext } from './audio';
 
 const N: Record<string, number> = {
   C3: 130.81, F3: 174.61, G3: 196, A3: 220,
@@ -73,7 +73,7 @@ function scheduleLoop(ctx: AudioContext, out: AudioNode, t0: number) {
 }
 
 export function startSeatBgm() {
-  const ctx = getAudioContext();
+  const ctx = getSfxContext();
   if (!ctx) return;
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   if (state) return;

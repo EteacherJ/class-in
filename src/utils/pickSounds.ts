@@ -9,7 +9,7 @@
  *  ⏱ 연속    : 한 명 뽑힐 때마다 한 음씩 올라감 → 마지막 짧은 팡파르
  *  🎲 주사위  : 데구르르 굴러가는 소리 → 쿵! 착지 → 신나는 짧은 멜로디
  */
-import { getAudioContext } from './audio';
+import { getAudioContext, getSfxContext } from './audio';
 import type { PickMethod } from '../components/picker/PickerModes';
 
 export type PickSfx = 'tick' | 'open' | 'step' | 'pop' | 'land' | 'cut' | 'shuffle' | 'win';
@@ -75,7 +75,7 @@ let altPan = 1;
  */
 export function playPickSfx(method: PickMethod, ev: PickSfx, p = 0, volume = 0.7) {
   if (volume <= 0) return;
-  const ctx = getAudioContext();
+  const ctx = getSfxContext();
   if (!ctx) return;
   try {
     const m = out(ctx, volume);

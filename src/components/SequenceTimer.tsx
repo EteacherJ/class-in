@@ -31,6 +31,7 @@ import {
   seqPause,
   seqPrev,
   seqRemoveStage,
+  seqResetToDefault,
   seqReset,
   seqSkip,
   seqStart,
@@ -60,6 +61,7 @@ export const SequenceTimer: React.FC<Props> = ({ variant, onOpenDisplay }) => {
   const [bubble, setBubble] = useState<{ text: string; id: number } | null>(null);
   const [editOpen, setEditOpen] = useState(variant === 'display');
   const [saveName, setSaveName] = useState<string | null>(null);
+  const [resetAsk, setResetAsk] = useState(false);
   const [addName, setAddName] = useState('');
   const [addMin, setAddMin] = useState('');
   const [presetOpen, setPresetOpen] = useState(false);
@@ -370,6 +372,28 @@ export const SequenceTimer: React.FC<Props> = ({ variant, onOpenDisplay }) => {
             <button type="button" onClick={() => setSaveName(null)}>취소</button>
           </span>
         )}
+        {resetAsk ? (
+          <span className="sq-save is-reset" data-sq-reset-ask>
+            기본 4단계로 되돌릴까요?
+            <button
+              type="button"
+              onClick={() => {
+                seqResetToDefault();
+                setResetAsk(false);
+              }}
+              data-sq-reset-yes
+            >
+              되돌리기
+            </button>
+            <button type="button" onClick={() => setResetAsk(false)}>
+              취소
+            </button>
+          </span>
+        ) : (
+          <button type="button" className="sq-chip" onClick={() => setResetAsk(true)} title="준비 → 활동 → 발표 → 정리 (40분) 기본 4단계로 되돌려요" data-sq-reset>
+            ↺ 초기화
+          </button>
+        )}
         <button
           type="button"
           className="sq-chip"
@@ -431,6 +455,17 @@ export const SequenceTimer: React.FC<Props> = ({ variant, onOpenDisplay }) => {
                   <span className="sq-endat" title="이 단계가 끝나는 시각">
                     ~{clockAt(endAt)}
                   </span>
+                  <button
+                    type="button"
+                    className="sq-del"
+                    onClick={() => seqRemoveStage(s.id)}
+                    disabled={(started && state !== 'next') || stages.length <= 1}
+                    title={stages.length <= 1 ? '단계가 하나뿐이라 지울 수 없어요' : started && state !== 'next' ? '진행 중이거나 끝난 단계는 [처음부터]를 누른 뒤 지울 수 있어요' : `${i + 1}단계 지우기`}
+                    aria-label={`${i + 1}단계 지우기`}
+                    data-sq-del={i}
+                  >
+                    ✕ 삭제
+                  </button>
                 </div>
                 <div className="sq-row-bottom">
                   <span className="sq-adj" title={i < stages.length - 1 ? '늘린 만큼 다음 단계가 줄어요' : '마지막 단계: 전체 시간이 바뀌어요'}>
@@ -448,9 +483,6 @@ export const SequenceTimer: React.FC<Props> = ({ variant, onOpenDisplay }) => {
                     </button>
                     <button type="button" onClick={() => seqMoveStage(s.id, 1)} disabled={i === stages.length - 1 || started} title="아래로">
                       ▼
-                    </button>
-                    <button type="button" onClick={() => seqRemoveStage(s.id)} disabled={started && state !== 'next'} title="단계 지우기">
-                      🗑
                     </button>
                   </span>
                 </div>

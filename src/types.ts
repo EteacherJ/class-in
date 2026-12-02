@@ -306,6 +306,8 @@ export interface ClassConfig {
   // 🕒 교사 출퇴근 및 학기별 방학 D-Day 연동 설정
   workStartTime?: string; // 교사 출근 시간 (기본값: "08:30")
   workEndTime?: string; // 교사 퇴근 시간 (기본값: "16:30")
+  chimeTitle?: string; // 🔔 차임벨 보조화면 알림창 큰 문구
+  chimeText?: string; // 🔔 차임벨 보조화면 알림창 작은 문구
   enableLeaveWorkAlert?: boolean; // 퇴근 시간 도달 시 알림 팝업 활성화 여부
   summerVacationDate?: string; // 1학기 여름방학 시작일 (예: "2026-07-20")
   semester1StartDate?: string; // 🌇 1학기 개학일 (수업일수 계산)
