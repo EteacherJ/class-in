@@ -87,6 +87,7 @@ import {
 } from '../utils/cloudSync';
 
 import { getWidgetName } from '../constants/widgetRegistry';
+import { getYtSkin, setYtSkin, type YtSkin } from './YouTubePlayerWidget';
 // 💡 시정표 정규화: 점심시간 카드가 항상 포함되도록 보장 (드래그앤드롭 및 개별 시간 입력용)
 export const getNormalizedBellSchedule = (
   schedule?: BellScheduleItem[],
@@ -206,6 +207,7 @@ export const ClassSettingsModal: React.FC<ClassSettingsModalProps> = ({
   onShowToast,
 }) => {
   const [currentStep, setCurrentStep] = useState<number>(1);
+  const [ytSkin, setYtSkinState] = useState<YtSkin>(getYtSkin);
   const [aiTimetableNotify, setAiTimetableNotify] = useState<boolean>(() => {
     try {
       return localStorage.getItem('ttime_ai_timetable_notify') !== 'false';
@@ -1733,6 +1735,51 @@ export const ClassSettingsModal: React.FC<ClassSettingsModalProps> = ({
                     <span className="text-xs">다크 모드</span>
                     <span className="text-[9px] text-slate-400 font-normal">눈부심 없는 어두운 화면</span>
                   </button>
+                </div>
+              </div>
+
+              {/* 🎵 유튜브 플레이어 모양 고르기 (턴테이블 / 영상이 보이는 화면) */}
+              <div className="p-4 bg-rose-50/60 dark:bg-slate-800/70 rounded-2xl border border-rose-200 dark:border-rose-900/60 space-y-2" data-yt-skin-setting>
+                <span className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5">🎵 유튜브 플레이어 모양</span>
+                <div className="grid grid-cols-2 gap-3">
+                  {([
+                    ['turntable', '💿 턴테이블', '영상은 숨기고 음반이 돌아가요 (배경음악용)'],
+                    ['video', '📺 영상 화면', '유튜브 영상이 그대로 보여요'],
+                  ] as const).map(([id, label, desc]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setYtSkin(id);
+                        setYtSkinState(id);
+                        onShowToast(id === 'turntable' ? '💿 유튜브 플레이어를 턴테이블 모양으로 바꿨어요.' : '📺 유튜브 플레이어를 영상이 보이는 모양으로 바꿨어요.');
+                      }}
+                      aria-pressed={ytSkin === id}
+                      data-yt-skin-pick={id}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${ytSkin === id ? 'bg-white dark:bg-slate-900 border-rose-500 ring-2 ring-rose-400/30 shadow-md' : 'bg-white/60 dark:bg-slate-900/40 border-slate-200 dark:border-slate-700 hover:bg-white'}`}
+                    >
+                      <div className={`yt-skin-demo is-${id}`} aria-hidden>
+                        {id === 'turntable' ? (
+                          <>
+                            <i className="d-disc" />
+                            <b className="d-line" />
+                            <b className="d-line is-short" />
+                            <span className="d-ctrl">⏮ ▶ ⏭</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="d-head">♪ LIVE</span>
+                            <span className="d-screen">▶</span>
+                          </>
+                        )}
+                      </div>
+                      <div className="mt-2 text-xs font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                        {label}
+                        {ytSkin === id && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-rose-500 text-white">사용 중</span>}
+                      </div>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{desc}</p>
+                    </button>
+                  ))}
                 </div>
               </div>
 

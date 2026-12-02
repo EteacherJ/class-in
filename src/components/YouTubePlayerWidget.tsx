@@ -63,6 +63,55 @@ export function extractYouTubeVideoId(inputUrl: string): string | null {
   return null;
 }
 
+/** 🎵 유튜브 플레이어 모양: 'turntable'(턴테이블 · 영상 숨김) | 'video'(영상이 보이는 화면) */
+export type YtSkin = 'turntable' | 'video';
+export const YT_SKIN_KEY = 'class_yt_player_skin';
+export const getYtSkin = (): YtSkin => {
+  try {
+    return localStorage.getItem(YT_SKIN_KEY) === 'video' ? 'video' : 'turntable';
+  } catch {
+    return 'turntable';
+  }
+};
+export const setYtSkin = (v: YtSkin) => {
+  try {
+    localStorage.setItem(YT_SKIN_KEY, v);
+  } catch {}
+  try {
+    window.dispatchEvent(new Event('classin:yt-skin'));
+  } catch {}
+};
+export function useYtSkin(): YtSkin {
+  const [v, setV] = useState<YtSkin>(getYtSkin);
+  useEffect(() => {
+    const re = () => setV(getYtSkin());
+    const onStorage = (e: StorageEvent) => e.key === YT_SKIN_KEY && re();
+    window.addEventListener('classin:yt-skin', re);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('classin:yt-skin', re);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+  return v;
+}
+
+/** 📺 유튜브 iframe 은 따로 떼어 두어요 → 위젯이 다시 그려져도(1초마다 시계 등) iframe 은 건드리지 않아 끊김이 줄어요 */
+const YtFrame = React.memo(
+  React.forwardRef<HTMLIFrameElement, { src: string; title: string }>(({ src, title }, ref) => (
+    <iframe
+      ref={ref}
+      id="youtube-widget-direct-iframe"
+      src={src}
+      title={title || 'YouTube Classroom Video Player'}
+      className="w-full h-full border-0 pointer-events-none"
+      referrerPolicy="strict-origin-when-cross-origin"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowFullScreen
+    />
+  ))
+);
+
 export interface YouTubePlayerWidgetProps {
   /** 현재 재생 중인 유튜브 비디오 ID (선택 사항) */
   videoId?: string;
@@ -109,6 +158,11 @@ export const YouTubePlayerWidget: React.FC<YouTubePlayerWidgetProps> = ({
 }) => {
   // 📺 유튜브 iframe/webview DOM 직접 참조 Ref
   const iframeRef = useRef<any>(null);
+  const ytSkin = useYtSkin();
+  // 마지막으로 유튜브가 알려 준 재생 상태 (1 재생 · 2 멈춤 · 3 버퍼링 …) → 같은 명령을 되풀이해 보내지 않아요
+  const playerStateRef = useRef<number | null>(null);
+  const lastInfoAtRef = useRef(0);
+  const lastAutoNextRef = useRef(0);
   const isElectron = typeof window !== 'undefined' && Boolean((window as any).electron || (navigator && navigator.userAgent.includes('Electron')));
 
   // 🍞 유튜브 재생/멈춤 로컬 알림 상태 (플레이어 바로 위쪽에 말풍선으로 표시)
@@ -239,6 +293,10 @@ export const YouTubePlayerWidget: React.FC<YouTubePlayerWidgetProps> = ({
 
   // 🔄 [상위 isPlaying 상태 동기화]: prop 변경 시 iframe 실제 재생/일시정지 상태 즉시 반영
   useEffect(() => {
+    const st = playerStateRef.current;
+    // 이미 그 상태면(재생 중인데 재생 · 멈춤인데 멈춤) 다시 보내지 않아요 (버퍼링 중 재생 명령 → 끊김 방지)
+    if (isPlaying && (st === 1 || st === 3)) return;
+    if (!isPlaying && st === 2) return;
     if (iframeRef.current?.contentWindow) {
       try {
         iframeRef.current.contentWindow.postMessage(
@@ -332,12 +390,17 @@ export const YouTubePlayerWidget: React.FC<YouTubePlayerWidgetProps> = ({
     ? playlist[0].title
     : (videoTitle && videoTitle !== '따뜻한 피아노 음악 - 차분한 교실 아침' ? videoTitle : '재생목록이 비어 있습니다');
 
+  // 새 영상이면 재생 상태를 다시 받아요
+  useEffect(() => {
+    playerStateRef.current = null;
+  }, [effectiveVideoId]);
+
   // 🔒 [iframe src]: 안전한 origin fallback 및 공식 youtube.com embed 엔드포인트 사용
   const iframeSrc = useMemo(() => {
     if (!effectiveVideoId) return '';
     const rawOrigin = typeof window !== 'undefined' ? window.location.origin : '';
     const safeOrigin = !rawOrigin || rawOrigin.startsWith('file:') ? 'http://localhost:19283' : rawOrigin;
-    return `https://www.youtube.com/embed/${effectiveVideoId}?enablejsapi=1&origin=${encodeURIComponent(safeOrigin)}&autoplay=1&mute=${initialMutedRef.current}&controls=0&rel=0&loop=1&playsinline=1`;
+    return `https://www.youtube.com/embed/${effectiveVideoId}?enablejsapi=1&origin=${encodeURIComponent(safeOrigin)}&autoplay=1&mute=${initialMutedRef.current}&controls=0&rel=0&loop=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0`;
   }, [effectiveVideoId]);
 
   // ✏️ 영상 추가 및 편집 모달 상태
@@ -385,6 +448,10 @@ export const YouTubePlayerWidget: React.FC<YouTubePlayerWidgetProps> = ({
   // 영상이 끝나면: 재생목록이 2개 이상이면 다음 영상으로, 아니면 기존 동작
   const autoNextRef = useRef<() => void>(() => {});
   autoNextRef.current = () => {
+    // 끝남 신호가 두 번(onStateChange · infoDelivery) 와도 한 번만 다음 곡으로
+    const now = Date.now();
+    if (now - lastAutoNextRef.current < 4000) return;
+    lastAutoNextRef.current = now;
     if (stepRef.current && playlist.length >= 2) stepRef.current(1, true);
     else if (playlist.length === 0) onPlayNext?.();
   };
@@ -409,6 +476,7 @@ export const YouTubePlayerWidget: React.FC<YouTubePlayerWidgetProps> = ({
         // onStateChange
         if (parsed.event === 'onStateChange' && parsed.info !== undefined) {
           const state = Number(parsed.info);
+          playerStateRef.current = state;
           if (state === 0) {
             console.log('🟢 [YouTubePlayerWidget] 영상 종료 감지 -> 다음 곡 자동 재생');
             autoNextRef.current();
@@ -417,8 +485,12 @@ export const YouTubePlayerWidget: React.FC<YouTubePlayerWidgetProps> = ({
 
         // infoDelivery
         if (parsed.event === 'infoDelivery' && parsed.info) {
-          if (parsed.info.playerState !== undefined && Number(parsed.info.playerState) === 0) {
-            autoNextRef.current();
+          lastInfoAtRef.current = Date.now();
+          if (parsed.info.playerState !== undefined) {
+            const ps = Number(parsed.info.playerState);
+            const prev = playerStateRef.current;
+            playerStateRef.current = ps;
+            if (ps === 0 && prev !== 0) autoNextRef.current();
           }
           if (parsed.info.currentTime !== undefined && !isSeeking) {
             const sec = Math.floor(Number(parsed.info.currentTime));
@@ -444,6 +516,8 @@ export const YouTubePlayerWidget: React.FC<YouTubePlayerWidgetProps> = ({
   useEffect(() => {
     const syncInterval = setInterval(() => {
       if (document.hidden) return; // 🔋 창이 숨겨진 동안은 재생 위치 확인 생략
+      // 유튜브가 스스로 재생 정보를 보내 주고 있으면 묻지 않아요 (불필요한 메시지 줄이기)
+      if (Date.now() - lastInfoAtRef.current < 3000) return;
       if (iframeRef.current?.contentWindow) {
         try {
           iframeRef.current.contentWindow.postMessage(
@@ -451,8 +525,9 @@ export const YouTubePlayerWidget: React.FC<YouTubePlayerWidgetProps> = ({
             '*'
           );
         } catch {}
+        sendWidgetListeningHandshake();
       }
-    }, 1000);
+    }, 3000);
     return () => clearInterval(syncInterval);
   }, []);
 
@@ -655,6 +730,8 @@ export const YouTubePlayerWidget: React.FC<YouTubePlayerWidgetProps> = ({
       {/* 플레이어 본체 카드 */}
       <div
         data-yt-card
+        data-yt-skin={ytSkin}
+        data-yt-host={isElectron ? 'app' : 'web'}
         className="yt-card flex flex-col bg-[#101a2d] text-[#f8fafc] rounded-2xl border border-[#1e2c44] shadow-xl transition-all duration-300 overflow-hidden w-full"
       >
       {/* 🎵 스티커 모드 전용: 유리 뮤직 카드 (동그란 앨범 아트 · 제목 · 이전/재생/다음) */}
@@ -833,17 +910,7 @@ export const YouTubePlayerWidget: React.FC<YouTubePlayerWidgetProps> = ({
           </div>
 
           {/* 실제 보이는 유튜브 iframe 영상 화면 (항상 effectiveVideoId 사용) */}
-          <iframe
-            ref={iframeRef}
-            id="youtube-widget-direct-iframe"
-            key={`yt_player_${effectiveVideoId}`}
-            src={iframeSrc}
-            title={effectiveVideoTitle || 'YouTube Classroom Video Player'}
-            className="w-full h-full border-0 pointer-events-none"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-          />
+          <YtFrame ref={iframeRef} key={`yt_player_${effectiveVideoId}`} src={iframeSrc} title={effectiveVideoTitle} />
 
           {/* 일시정지 상태 오버레이 (영상 위에 반투명 어두운 배경 + 재생 아이콘) */}
           {!isPlaying && (

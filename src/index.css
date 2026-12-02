@@ -4606,14 +4606,14 @@ html[data-ui-theme="cyber-glossy"] {
 }
 
 /* 🎵 위젯 화면에서도 유리 뮤직 카드 디자인 */
-.yt-card .yt-glass { display: flex; }
-html:not(.stickers-editing) .yt-card { position: relative; background: transparent !important; border: 0 !important; box-shadow: none !important; overflow: visible !important; }
-html:not(.stickers-editing) .yt-card > *:not(.yt-glass):not(.yt-viewport):not(.yt-playlist-drawer) { display: none !important; }
-html:not(.stickers-editing) .yt-card .yt-viewport { position: absolute !important; left: 0; top: 0; width: 240px !important; height: 240px !important; opacity: 0.011 !important; pointer-events: none !important; z-index: -1; }
-html:not(.stickers-editing) .yt-card .yt-glass { margin-top: 46px; padding: 58px 16px 16px; border-radius: 24px; }
-html:not(.stickers-editing) .yt-card .yt-glass-art { top: -46px; width: 96px; height: 96px; margin-left: -48px; }
-html:not(.stickers-editing) .yt-card .yt-glass-ctrl { margin-top: 12px; }
-html:not(.stickers-editing) .yt-card .yt-playlist-drawer { margin-top: 8px; border-radius: 18px; border: 1px solid var(--cl-glass-line) !important; }
+.yt-card[data-yt-skin="turntable"] .yt-glass { display: flex; }
+html:not(.stickers-editing) .yt-card[data-yt-skin="turntable"] { position: relative; background: transparent !important; border: 0 !important; box-shadow: none !important; overflow: visible !important; }
+html:not(.stickers-editing) .yt-card[data-yt-skin="turntable"] > *:not(.yt-glass):not(.yt-viewport):not(.yt-playlist-drawer) { display: none !important; }
+html:not(.stickers-editing) .yt-card[data-yt-skin="turntable"] .yt-viewport { position: absolute !important; left: 0; top: 0; width: 240px !important; height: 240px !important; opacity: 0.011 !important; pointer-events: none !important; z-index: -1; }
+html:not(.stickers-editing) .yt-card[data-yt-skin="turntable"] .yt-glass { margin-top: 46px; padding: 58px 16px 16px; border-radius: 24px; }
+html:not(.stickers-editing) .yt-card[data-yt-skin="turntable"] .yt-glass-art { top: -46px; width: 96px; height: 96px; margin-left: -48px; }
+html:not(.stickers-editing) .yt-card[data-yt-skin="turntable"] .yt-glass-ctrl { margin-top: 12px; }
+html:not(.stickers-editing) .yt-card[data-yt-skin="turntable"] .yt-playlist-drawer { margin-top: 8px; border-radius: 18px; border: 1px solid var(--cl-glass-line) !important; }
 .yt-glass-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 2px; }
 .yt-glass-tools button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 999px; color: #fff; opacity: 0.75; background: transparent; transition: background 0.15s, opacity 0.15s; }
 .yt-glass-tools button:hover, .yt-glass-tools button[aria-pressed="true"] { opacity: 1; background: rgba(255, 255, 255, 0.22); }
@@ -6432,3 +6432,23 @@ html[data-ui-skin="cyber-glossy"] .cl-fixed, html.dark .cl-fixed { --fx-bg: line
 @keyframes dmChimeFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dmChimePop { from { opacity: 0; transform: scale(.7) translateY(30px); } to { opacity: 1; transform: none; } }
 @keyframes dmChimeRing { 0%,100% { transform: rotate(0); } 20% { transform: rotate(16deg); } 40% { transform: rotate(-14deg); } 60% { transform: rotate(9deg); } 80% { transform: rotate(-6deg); } }
+
+/* 🎵 v1.1.63 유튜브 플레이어 모양 · 끊김 줄이기
+   - 턴테이블 모양에서 숨겨 둔 영상이 유리 카드(배경 흐림) 밑에 있으면, 영상이 한 장 바뀔 때마다 흐림을 다시 계산해 버벅여요
+     → 설치 앱에서는 숨긴 영상을 화면 밖으로 빼서 그 계산을 없애요 (소리는 그대로 나요) */
+html:not(#_) .yt-card[data-yt-host="app"][data-yt-skin="turntable"] .yt-viewport,
+html.stickers-editing:not(#_) [data-yt-slot] .yt-card[data-yt-host="app"] .yt-viewport { position: fixed !important; left: -12000px !important; top: 0 !important; width: 320px !important; height: 240px !important; opacity: 1 !important; }
+.yt-glass-art { will-change: transform; contain: paint; }
+/* 📺 영상이 보이는 모양: 유리 카드는 숨기고 원래 영상 화면을 보여 줘요 */
+.yt-card[data-yt-skin="video"] { border-radius: 20px; }
+.yt-card[data-yt-skin="video"] .yt-viewport { position: relative; }
+/* 설정 화면의 유튜브 플레이어 모양 미리보기 */
+.yt-skin-demo { height: 84px; border-radius: 12px; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.yt-skin-demo.is-turntable { background: linear-gradient(160deg, #93c5fd, #6366f1); color: #fff; padding-top: 8px; }
+.yt-skin-demo .d-disc { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle, #fff 0 4px, #1e293b 5px 9px, #475569 10px 12px, #0f172a 13px); animation: yt-spin 6s linear infinite; box-shadow: 0 4px 10px rgba(30,41,59,.35); }
+.yt-skin-demo .d-line { width: 60%; height: 5px; border-radius: 9px; background: rgba(255,255,255,.85); }
+.yt-skin-demo .d-line.is-short { width: 40%; opacity: .6; }
+.yt-skin-demo .d-ctrl { font-size: 10px; font-weight: 900; letter-spacing: 3px; }
+.yt-skin-demo.is-video { background: #0c1424; justify-content: flex-start; align-items: stretch; gap: 0; }
+.yt-skin-demo .d-head { font-size: 9px; font-weight: 900; color: #fb7185; padding: 4px 8px; border-bottom: 1px solid #1e2c44; }
+.yt-skin-demo .d-screen { flex: 1; display: grid; place-items: center; margin: 6px; border-radius: 6px; background: linear-gradient(135deg, #334155, #0f172a); color: #fff; font-size: 16px; }
