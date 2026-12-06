@@ -6,7 +6,7 @@ import { useHomework, isActiveToday as isHwActiveToday, missingOf as hwMissingOf
 import { HomeworkBoard, HomeworkDismissalAlert } from './HomeworkBoard';
 import { QrDisplay } from './QrDisplay';
 import { computeNextLesson } from '../utils/nextLesson';
-import { fetchMeals, getSavedSchool, toYmd } from '../utils/neisSchool';
+import { fetchMeals, getSavedSchool, toYmd, parseMealDish } from '../utils/neisSchool';
 import { PICK_SPIN_SOUNDS, TIMER_FONTS, TIMER_POINTS, TIMER_SOUNDS, getTimerAlert, playPickTick, playTimerSound, playTimerTick, timerAlertMessage, useTimerAlert, type TimerSoundId } from '../utils/timerAlerts';
 import { createPortal } from 'react-dom';
 import {
@@ -91,6 +91,7 @@ import { playTimeWarning, playTimeTick } from '../utils/gameSounds';
 import ScoreBoard from './games/ScoreBoard';
 import { DISPLAY_TABS, getBellSchedule, phaseNow, setAutoSwitch, setTabLayout, setTouchMode, useDisplayPrefs, weekKey, type DisplayTabId } from '../utils/displayTabs';
 import AutoFitStage from './AutoFitStage';
+import { FitBox } from './FitBox';
 import { playPickSfx } from '../utils/pickSounds';
 import PickerModes, { PICK_METHODS, type PickItem, type PickMethod, type PickDoneKind } from './picker/PickerModes';
 import SequenceTimer from './SequenceTimer';
@@ -194,7 +195,7 @@ function recalledDisplayTexts(): Partial<DisplaySyncState> {
 export const DUAL_THEME_STORAGE_KEY = 'class_dual_display_theme_settings';
 
 export const DEFAULT_DUAL_THEME_SETTINGS: DualDisplayThemeSettings = {
-  mode: 'recommended',
+  mode: 'sync_main', // v1.1.64: 9대 프리셋 삭제 → 기본은 메인 위젯 테마 연동
   recommendedTheme: 'elementary', // ⭐ 요청 9: 9대 파스텔 프리셋 테마 중 초등학교 테마를 기본값으로 지정
   customBgColor: '#f8fafc',
   customCardStyle: 'solid',
@@ -1069,10 +1070,20 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
+  // 메인 창이 실제로 쓰는 위젯 테마 키 (설정 화면 표시용)
+  const mainUiThemeKey = (() => {
+    try {
+      const k = localStorage.getItem('ttime_ui_theme');
+      if (k && THEME_CONFIGS[k]) return k;
+    } catch {}
+    return THEME_CONFIGS[mainConfigTheme.theme] ? mainConfigTheme.theme : 'clean-white';
+  })();
+
   // 🎨 현재 선택된 보조화면 테마 스타일 계산
   const activeThemeStyle = useMemo(() => {
     // 1. 메인 위젯과 동일하게 적용 모드
-    if (themeSettings.mode === 'sync_main') {
+    // v1.1.64: '9대 프리셋 테마'는 삭제 — 예전에 프리셋을 골라 둔 경우도 메인 위젯 테마를 따라가요
+    if (themeSettings.mode !== 'custom') {
       // 메인 창이 실제로 쓰는 테마(ttime_ui_theme)를 따라가요 — 예전 설정값(slate 등) 때문에 혼자 어두워지지 않게
       let uiKey = 'clean-white';
       try {
@@ -1109,23 +1120,6 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
         isLight: !isDark,
         textColor: isDark ? 'text-slate-100' : 'text-slate-900',
         subTextColor: isDark ? 'text-slate-400' : 'text-slate-600',
-      };
-    }
-
-    // 2. 추천 설정 모드 (학생 시각 최적화 5대 프리셋)
-    if (themeSettings.mode === 'recommended') {
-      const rec = RECOMMENDED_DUAL_THEMES[themeSettings.recommendedTheme] || RECOMMENDED_DUAL_THEMES.elementary;
-      return {
-        modeName: `시각 최적화 추천 (${rec.name})`,
-        bgClass: rec.bgClass,
-        bgStyle: rec.bgStyle || {},
-        headerClass: rec.headerClass,
-        cardClass: rec.cardClass,
-        accentClass: rec.accentClass,
-        timerFontClass: rec.timerFontClass,
-        isLight: rec.isLight ?? true,
-        textColor: rec.textColor,
-        subTextColor: rec.subTextColor,
       };
     }
 
@@ -1866,7 +1860,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
   const [hwTasks] = useHomework();
 
   // 🍚 급식: 대시보드 급식 위젯이 저장한 값을 쓰되, 없거나 오래됐으면 보조창이 직접 불러오기
-  const [ownMeal, setOwnMeal] = useState<{ ymd: string; dishes: string[] } | null>(null);
+  const [ownMeal, setOwnMeal] = useState<{ ymd: string; dishes: string[]; items?: { name: string; allergies: number[] }[] } | null>(null);
   const ownMealTried = useRef<string>('');
   useEffect(() => {
     if (syncState.activeTab !== 'morning') return;
@@ -1883,7 +1877,8 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
     fetchMeals(school, t, t)
       .then((r) => {
         const d = r.ok ? r.days.find((x) => x.ymd === t) : null;
-        setOwnMeal({ ymd: t, dishes: d ? d.dishes.map((x) => x.name) : [] });
+        // 알레르기 번호도 함께 보관해요 (예전엔 이름만 남겨서 보조화면 알레르기 칸이 비었어요)
+        setOwnMeal({ ymd: t, dishes: d ? d.dishes.map((x) => x.name) : [], items: d ? d.dishes.map((x) => ({ name: x.name, allergies: x.allergies })) : [] });
       })
       .catch(() => {});
   }, [syncState.activeTab]);
@@ -4770,7 +4765,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                       <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
                         {/* 3대 모드 선택 세그먼트 스위처 */}
                         <div
-                          className={`grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl border mb-4 text-xs shrink-0 ${
+                          className={`grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl border mb-4 text-xs shrink-0 ${
                             activeThemeStyle.isLight
                               ? 'bg-slate-100 border-slate-200'
                               : 'bg-slate-950 border-slate-800'
@@ -4780,7 +4775,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                         type="button"
                         onClick={() => handleUpdateThemeSettings({ mode: 'sync_main' })}
                         className={`py-2 px-1 rounded-xl font-bold transition flex flex-col items-center justify-center gap-0.5 cursor-pointer text-center ${
-                          themeSettings.mode === 'sync_main'
+                          themeSettings.mode !== 'custom'
                             ? 'bg-indigo-600 text-white shadow-md'
                             : activeThemeStyle.isLight
                             ? 'text-slate-600 hover:text-slate-900'
@@ -4789,25 +4784,6 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                       >
                         <span className="text-xs sm:text-sm font-black">🔗 메인 대시보드 연동</span>
                         <span className="text-[10px] opacity-85">교사 화면 테마와 100% 동일</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleUpdateThemeSettings({
-                            mode: 'recommended',
-                            recommendedTheme: themeSettings.recommendedTheme || 'elementary',
-                          })
-                        }
-                        className={`py-2 px-1 rounded-xl font-bold transition flex flex-col items-center justify-center gap-0.5 cursor-pointer text-center ${
-                          themeSettings.mode === 'recommended'
-                            ? 'bg-indigo-600 text-white shadow-md'
-                            : activeThemeStyle.isLight
-                            ? 'text-slate-600 hover:text-slate-900'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        <span className="text-xs sm:text-sm font-black">🌟 9대 프리셋 테마</span>
-                        <span className="text-[10px] opacity-85">원클릭 최적화 프리셋</span>
                       </button>
                       <button
                         type="button"
@@ -4825,10 +4801,10 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                       </button>
                     </div>
 
-                    {/* 모달 바디: 스크롤 영역 (9대 테마가 3열로 시원하게 표시) */}
+                    {/* 모달 바디: 스크롤 영역 */}
                     <div className="flex-1 overflow-y-auto custom-scroll pr-1 space-y-3 min-h-0">
                       {/* 1. 메인 위젯 테마 동기화 모드 안내 */}
-                      {themeSettings.mode === 'sync_main' && (
+                      {themeSettings.mode !== 'custom' && (
                         <div
                           className={`space-y-3 p-4 rounded-2xl border animate-fade-in text-xs ${
                             activeThemeStyle.isLight
@@ -4839,7 +4815,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                           <div className="flex items-center justify-between">
                             <span className="font-extrabold text-sm text-indigo-600">현재 메인 대시보드 테마:</span>
                             <span className="font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs">
-                              {THEME_CONFIGS[mainConfigTheme.theme]?.badge || mainConfigTheme.theme}
+                              {THEME_CONFIGS[mainUiThemeKey]?.badge || mainUiThemeKey}
                             </span>
                           </div>
                           <div
@@ -4854,91 +4830,19 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                                 activeThemeStyle.isLight ? 'text-slate-900' : 'text-slate-100'
                               }`}
                             >
-                              {THEME_CONFIGS[mainConfigTheme.theme]?.name || '모던 슬레이트 테마'}
+                              {THEME_CONFIGS[mainUiThemeKey]?.name || '클린 화이트'}
                             </div>
                             <p
                               className={`text-xs leading-relaxed ${
                                 activeThemeStyle.isLight ? 'text-slate-600' : 'text-slate-400'
                               }`}
                             >
-                              {THEME_CONFIGS[mainConfigTheme.theme]?.description || '교사 메인 화면과 100% 동일한 배경과 테마가 자동 적용됩니다.'}
+                              {THEME_CONFIGS[mainUiThemeKey]?.description || '교사 메인 화면과 100% 동일한 배경과 테마가 자동 적용됩니다.'}
                             </p>
                           </div>
                           <div className="text-xs text-emerald-600 flex items-center gap-1.5 font-semibold">
                             <CheckCircle2 className="w-4 h-4" />
                             <span>교사 화면의 테마 변경이 보조화면에도 실시간으로 자동 동기화됩니다.</span>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 2. 추천 설정 모드 (첨부 4 참고: 9대 프리셋 테마 3열 그리드 배치) */}
-                      {themeSettings.mode === 'recommended' && (
-                        <div className="space-y-3 animate-fade-in">
-                          <p
-                            className={`text-xs font-semibold px-0.5 ${
-                              activeThemeStyle.isLight ? 'text-slate-600' : 'text-slate-400'
-                            }`}
-                          >
-                            💡 대시보드와 일치하는 9대 프리셋 테마입니다 (어두운 계열 제외 완료):
-                          </p>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                            {(Object.keys(RECOMMENDED_DUAL_THEMES) as DualDisplayRecommendedTheme[]).map((key) => {
-                              const item = RECOMMENDED_DUAL_THEMES[key];
-                              const isSelected = themeSettings.recommendedTheme === key;
-
-                              return (
-                                <button
-                                  key={key}
-                                  type="button"
-                                  onClick={() =>
-                                    handleUpdateThemeSettings({
-                                      mode: 'recommended',
-                                      recommendedTheme: key,
-                                    })
-                                  }
-                                  className={`p-3 rounded-2xl border-2 transition text-left cursor-pointer flex flex-col justify-between gap-2.5 ${
-                                    isSelected
-                                      ? 'bg-indigo-50/90 border-indigo-500 text-indigo-950 ring-2 ring-indigo-500/30 shadow-md scale-[1.02]'
-                                      : activeThemeStyle.isLight
-                                      ? 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 shadow-2xs hover:border-slate-300'
-                                      : 'bg-slate-950/70 hover:bg-slate-800/80 border-slate-800 text-slate-300 hover:border-slate-700'
-                                  }`}
-                                >
-                                  <div className="flex items-center gap-2.5 w-full">
-                                    <div
-                                      style={item.bgStyle}
-                                      className="w-10 h-10 rounded-xl border border-white/20 shadow-xs flex items-center justify-center text-lg shrink-0"
-                                    >
-                                      {item.icon}
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                      <div className="flex items-center justify-between gap-1">
-                                        <span
-                                          className={`font-black text-xs truncate ${
-                                            isSelected && activeThemeStyle.isLight ? 'text-indigo-950' : 'text-slate-900 dark:text-white'
-                                          }`}
-                                        >
-                                          {item.name}
-                                        </span>
-                                        {isSelected && (
-                                          <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
-                                        )}
-                                      </div>
-                                      <span className={`text-[10px] px-1.5 py-0.2 rounded font-semibold inline-block truncate max-w-full mt-0.5 ${item.badgeBg}`}>
-                                        {item.tag}
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <p
-                                    className={`text-[10px] leading-tight line-clamp-2 ${
-                                      activeThemeStyle.isLight ? 'text-slate-500' : 'text-slate-400'
-                                    }`}
-                                  >
-                                    {item.desc}
-                                  </p>
-                                </button>
-                              );
-                            })}
                           </div>
                         </div>
                       )}
@@ -6231,18 +6135,15 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
           const ALLERGY_NAMES: Record<number, string> = { 1: '난류', 2: '우유', 3: '메밀', 4: '땅콩', 5: '대두', 6: '밀', 7: '고등어', 8: '게', 9: '새우', 10: '돼지고기', 11: '복숭아', 12: '토마토', 13: '아황산류', 14: '호두', 15: '닭고기', 16: '쇠고기', 17: '오징어', 18: '조개류', 19: '잣' };
           const mealAllergies: { n: number; name: string; dishes: string[] }[] = (() => {
             const items: { name: string; al: number[] }[] = [];
-            const fromName = (nm: string) => {
-              const m = /\(([\d.\s]+)\)\s*$/.exec(nm);
-              return m ? m[1].split(/[.\s]+/).map(Number).filter((x) => x >= 1 && x <= 19) : [];
-            };
+            const ok = (n: any) => Number.isInteger(Number(n)) && Number(n) >= 1 && Number(n) <= 19;
             if (mealPick?.menuItems?.length) {
               mealPick.menuItems.forEach((m: any) => {
-                const nm = typeof m === 'string' ? m : m?.name || '';
-                const al = Array.isArray(m?.allergies) && m.allergies.length ? m.allergies : fromName(nm);
-                items.push({ name: nm.replace(/\s*\([\d.\s]+\)\s*$/, ''), al });
+                const p = parseMealDish(typeof m === 'string' ? m : m?.name || '');
+                const al = Array.isArray(m?.allergies) && m.allergies.length ? m.allergies.map(Number).filter(ok) : p.allergies;
+                items.push({ name: p.name, al: [...new Set<number>([...al, ...p.allergies])] });
               });
             } else if (ownMeal && ownMeal.ymd === todayYmd.replace(/-/g, '')) {
-              (ownMeal.dishes || []).forEach((nm: string) => items.push({ name: nm.replace(/\s*\([\d.\s]+\)\s*$/, ''), al: fromName(nm) }));
+              (ownMeal.items || ownMeal.dishes.map((nm) => parseMealDish(nm))).forEach((it) => items.push({ name: it.name, al: it.allergies.filter(ok) }));
             }
             const map = new Map<number, string[]>();
             items.forEach((it) => it.al.forEach((n) => map.set(n, [...(map.get(n) || []), it.name])));
@@ -6312,6 +6213,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
               <div className="dm-morning-grid is-4">
                 <div className="dm-mcard tone-sky">
                   <h3>📚 오늘 시간표</h3>
+                  <FitBox min={14} max={46} data-testid="fit-tt">
                   {periods.length ? (
                     <ol className="dm-mperiods">
                       {periods.map((p) => (
@@ -6324,13 +6226,15 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                   ) : (
                     <p className="dm-mempty">오늘 시간표가 비어 있어요</p>
                   )}
+                  </FitBox>
                 </div>
                 <div className="dm-mcard tone-amber">
                   <h3>🍚 오늘 급식</h3>
+                  <FitBox min={12} max={38} data-testid="fit-meal">
                   {mealDishes.length ? (
                     <ul className="dm-meal">
                       {mealDishes.map((m, i) => (
-                        <li key={i}>{m.replace(/\s*\([\d.\s]+\)\s*$/, '')}</li>
+                        <li key={i}>{parseMealDish(m).name}</li>
                       ))}
                     </ul>
                   ) : (
@@ -6353,12 +6257,14 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                       )}
                     </div>
                   )}
+                  </FitBox>
                 </div>
                 {/* 🌅 날짜별 아침활동 (급식과 출석 현황 사이) */}
                 <MorningActivityCard fontScale={noticeScale} />
                 <div className="dm-mstack">
                 <div className="dm-mcard tone-mint dm-matt-bar" data-dm-matt>
                   <h3>✋ 출석 현황</h3>
+                  <FitBox min={10} max={30} data-testid="fit-att">
                   <div className="dm-matt-row">
                     <div className="dm-matt">
                       <b className={cuteFontClass}>{present}</b>
@@ -6374,6 +6280,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                       ✋ 등교 터치
                     </button>
                   </div>
+                  </FitBox>
                 </div>
                 <div className="dm-mcard tone-violet" data-dm-homework>
                   <h3 className="dm-mcard-head">
@@ -6388,6 +6295,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                       </button>
                     )}
                   </h3>
+                  <FitBox min={12} max={36} className={homeworkEdit !== null ? 'is-editing' : ''} data-testid="fit-hw">
                   {hwTasks.some((t) => isHwActiveToday(t)) ? (
                     <div className="dm-hw">
                       {hwTasks
@@ -6473,6 +6381,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                   ) : (
                     <p className="dm-mempty">✏️ 고치기를 눌러 과제물과 친구 이름을 적어 주세요</p>
                   )}
+                  </FitBox>
                 </div>
                 </div>
               </div>
@@ -6520,11 +6429,14 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                     </div>
                   </div>
                 ) : noticeLines.length ? (
-                  <ul className={`dm-todo ${noticeLines.length > 4 ? 'is-cols' : ''}`} style={{ fontSize: `${Math.round(18 * noticeScale)}px` }}>
-                    {noticeLines.slice(0, 12).map((a, i) => (
-                      <li key={i}>{a.replace(/^\d+[.)]\s*/, '')}</li>
-                    ))}
-                  </ul>
+                  // 전달사항 칸 크기는 그대로 두고 글자만 칸에 맞춰요 ('가+'는 가장 큰 글자 크기를 올려요)
+                  <FitBox min={9} max={Math.round(30 * noticeScale)} data-testid="fit-notice">
+                    <ul className={`dm-todo ${noticeLines.length > 4 ? 'is-cols' : ''}`}>
+                      {noticeLines.slice(0, 12).map((a, i) => (
+                        <li key={i}>{a.replace(/^\d+[.)]\s*/, '')}</li>
+                      ))}
+                    </ul>
+                  </FitBox>
                 ) : (
                   <p className="dm-mempty">✏️ 고치기를 눌러 오늘 할 일을 적어 주세요</p>
                 )}

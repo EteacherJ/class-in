@@ -249,10 +249,41 @@ interface StudyTape {
 
 // 📜 통합 히스토리 스택 인터페이스 (캔버스 픽셀 + 텍스트 + 테이프)
 interface CanvasHistoryItem {
-  imageData: ImageData;
+  /** 캔버스 복사본(빠름) 또는 예전 방식 픽셀 데이터 */
+  imageData: ImageData | HTMLCanvasElement;
   texts: TextAnnotation[];
   tapes: StudyTape[];
   polys?: ShapePoly[];
+}
+
+// ⚡ 판서 반응 속도: 큰 판(5000×3600)을 픽셀로 읽어 오면(getImageData) 펜을 댈 때마다 멈칫해요
+//    → 그림 판끼리 복사(drawImage, 그래픽 카드에서 빠르게)로 바꿔요
+const HISTORY_MAX = 12;
+function copyCanvas(src: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = src.width;
+  c.height = src.height;
+  const x = c.getContext('2d');
+  if (x) x.drawImage(src, 0, 0);
+  return c;
+}
+function restoreCanvas(ctx: CanvasRenderingContext2D, snap: ImageData | HTMLCanvasElement, rect?: { x: number; y: number; w: number; h: number }) {
+  if (snap instanceof ImageData) {
+    if (rect) ctx.putImageData(snap, 0, 0, rect.x, rect.y, rect.w, rect.h);
+    else ctx.putImageData(snap, 0, 0);
+    return;
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (rect) {
+    ctx.beginPath();
+    ctx.rect(rect.x, rect.y, rect.w, rect.h);
+    ctx.clip();
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'copy';
+  ctx.drawImage(snap, 0, 0);
+  ctx.restore();
 }
 
 // 🖋️ 굿노트 스타일 획 포인트 (곡선 보간 & 필압/속도 반응형 가변 폭)
@@ -458,6 +489,12 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
 
   // 🖋️ 굿노트 스타일 획 안정화 & 가변 폭 스트로크 버퍼
   const strokePointsRef = useRef<StrokePoint[]>([]);
+  // ⚡ 한 획을 조각조각 이어 그리기 (매번 처음부터 다시 그리지 않아요)
+  const lastMidRef = useRef<{ x: number; y: number } | null>(null);
+  // 🖍️ 형광펜: 시작할 때의 판 복사본 · 바뀐 영역 · 한 프레임에 한 번만 합성
+  const hlSnapRef = useRef<HTMLCanvasElement | null>(null);
+  const hlBoxRef = useRef<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const hlRafRef = useRef(0);
   const currentSpeedRef = useRef<number>(0);
 
   const [isDrawing, setIsDrawing] = useState(false);
@@ -1104,7 +1141,12 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
   const [isIdle, setIsIdle] = useState<boolean>(false);
   const idleTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const idleResetAtRef = useRef(0);
   const resetIdleTimer = () => {
+    // ⚡ 마우스가 움직일 때마다 타이머를 다시 만들지 않도록 0.25초에 한 번만
+    const now = Date.now();
+    if (now - idleResetAtRef.current < 250 && idleTimerRef.current) return;
+    idleResetAtRef.current = now;
     setIsIdle(false);
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
     idleTimerRef.current = setTimeout(() => {
@@ -1367,9 +1409,9 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     try {
-      const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = copyCanvas(canvas);
       setHistory((prev) => [
-        ...prev.slice(-20),
+        ...prev.slice(-(HISTORY_MAX - 1)),
         {
           imageData: data,
           texts: JSON.parse(JSON.stringify(texts)),
@@ -1400,12 +1442,12 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
     const prevItem = newHistory.pop();
     setHistory(newHistory);
     try {
-      const cur = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const cur = copyCanvas(canvas);
       setRedoStack((r) => [...r.slice(-9), { imageData: cur, texts: JSON.parse(JSON.stringify(texts)), tapes: JSON.parse(JSON.stringify(tapes)), polys: polysRef.current.slice() }]);
     } catch {}
 
     if (prevItem) {
-      ctx.putImageData(prevItem.imageData, 0, 0);
+      restoreCanvas(ctx, prevItem.imageData);
       setTexts(prevItem.texts);
       setTapes(prevItem.tapes);
       setPolys(prevItem.polys || []);
@@ -1427,10 +1469,10 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
     const item = next.pop()!;
     setRedoStack(next);
     try {
-      const cur = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      setHistory((h) => [...h.slice(-20), { imageData: cur, texts: JSON.parse(JSON.stringify(texts)), tapes: JSON.parse(JSON.stringify(tapes)), polys: polysRef.current.slice() }]);
+      const cur = copyCanvas(canvas);
+      setHistory((h) => [...h.slice(-(HISTORY_MAX - 1)), { imageData: cur, texts: JSON.parse(JSON.stringify(texts)), tapes: JSON.parse(JSON.stringify(tapes)), polys: polysRef.current.slice() }]);
     } catch {}
-    ctx.putImageData(item.imageData, 0, 0);
+    restoreCanvas(ctx, item.imageData);
     setTexts(item.texts);
     setTapes(item.tapes);
     setPolys(item.polys || []);
@@ -2319,14 +2361,18 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
           hCtx.moveTo(pos.x, pos.y);
         }
       }
-      // 시작 시점 메인 캔버스 스냅샷 보관
-      setSnapshot(ctx.getImageData(0, 0, canvas.width, canvas.height));
+      // 시작 시점 메인 캔버스 복사본 보관 (픽셀 읽기 대신 빠른 복사)
+      hlSnapRef.current = copyCanvas(canvas);
+      const pad = Math.max(14, lineWidth);
+      hlBoxRef.current = { x0: pos.x - pad, y0: pos.y - pad, x1: pos.x + pad, y1: pos.y + pad };
+      lastMidRef.current = { x: pos.x, y: pos.y };
       return;
     }
 
     applyPenStyle(ctx);
 
     if (tool === 'pen' || tool === 'eraser') {
+      lastMidRef.current = { x: pos.x, y: pos.y };
       if (penType !== 'pencil') {
         ctx.beginPath();
         ctx.moveTo(pos.x, pos.y);
@@ -2337,6 +2383,30 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
     } else {
       setSnapshot(ctx.getImageData(0, 0, canvas.width, canvas.height));
     }
+  };
+
+  // 🖍️ 형광펜 합성: 시작 때의 판 복사본으로 바뀐 영역만 되돌리고, 형광펜 판을 그 영역에만 겹쳐요
+  const compositeHighlighter = () => {
+    hlRafRef.current = 0;
+    const canvas = canvasRef.current;
+    const hCanvas = highlighterCanvasRef.current;
+    const snap = hlSnapRef.current;
+    const b = hlBoxRef.current;
+    if (!canvas || !hCanvas || !snap || !b) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const x = Math.max(0, Math.floor(b.x0));
+    const y = Math.max(0, Math.floor(b.y0));
+    const w = Math.min(canvas.width, Math.ceil(b.x1)) - x;
+    const h = Math.min(canvas.height, Math.ceil(b.y1)) - y;
+    if (w <= 0 || h <= 0) return;
+    restoreCanvas(ctx, snap, { x, y, w, h });
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = isDarkHexColor(bgColor) ? 'source-over' : 'multiply';
+    ctx.globalAlpha = isDarkHexColor(bgColor) ? Math.min(0.45, highlighterOpacity + 0.08) : highlighterOpacity;
+    ctx.drawImage(hCanvas, x, y, w, h, x, y, w, h);
+    ctx.restore();
   };
 
   const draw = (e: React.MouseEvent | React.TouchEvent) => {
@@ -2474,9 +2544,13 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
     // 5. 🖍️ 형광펜 (한 획 내 겹침 진해짐 방지 + 직선 그리기 모드)
     if (tool === 'pen' && penType === 'highlighter') {
       const hCanvas = highlighterCanvasRef.current;
-      if (!hCanvas || !snapshot) return;
+      const hlSnap = hlSnapRef.current;
+      if (!hCanvas || !hlSnap) return;
       const hCtx = hCanvas.getContext('2d');
       if (!hCtx) return;
+      const pad = Math.max(14, lineWidth) + 4;
+      const bx = hlBoxRef.current || { x0: pos.x, y0: pos.y, x1: pos.x, y1: pos.y };
+      hlBoxRef.current = { x0: Math.min(bx.x0, pos.x - pad, startPos.x - pad), y0: Math.min(bx.y0, pos.y - pad, startPos.y - pad), x1: Math.max(bx.x1, pos.x + pad, startPos.x + pad), y1: Math.max(bx.y1, pos.y + pad, startPos.y + pad) };
 
 
       if (straightHighlighter) {
@@ -2504,26 +2578,21 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
           width: lineWidth,
         });
 
-        if (pts.length >= 3) {
-          const pPrev = pts[pts.length - 2];
-          const pCurr = pts[pts.length - 1];
-          const midX = (pPrev.x + pCurr.x) / 2;
-          const midY = (pPrev.y + pCurr.y) / 2;
-          hCtx.quadraticCurveTo(pPrev.x, pPrev.y, midX, midY);
-          hCtx.stroke();
-        } else {
-          hCtx.lineTo(pos.x, pos.y);
-          hCtx.stroke();
-        }
+        // ⚡ 새로 생긴 조각만 그려요 (형광펜 판은 불투명 색이라 겹쳐도 진해지지 않아요)
+        const pPrev = pts[pts.length - 2];
+        const pCurr = pts[pts.length - 1];
+        const from = lastMidRef.current || { x: pPrev.x, y: pPrev.y };
+        const mid = { x: (pPrev.x + pCurr.x) / 2, y: (pPrev.y + pCurr.y) / 2 };
+        hCtx.beginPath();
+        hCtx.moveTo(from.x, from.y);
+        if (pts.length >= 3) hCtx.quadraticCurveTo(pPrev.x, pPrev.y, mid.x, mid.y);
+        else hCtx.lineTo(mid.x, mid.y);
+        hCtx.stroke();
+        lastMidRef.current = mid;
       }
 
-      // 본 캔버스에 스냅샷 복원 후 오프스크린 캔버스를 multiply 블렌드로 일괄 합성
-      ctx.putImageData(snapshot, 0, 0);
-      ctx.save();
-      ctx.globalCompositeOperation = isDarkHexColor(bgColor) ? 'source-over' : 'multiply';
-      ctx.globalAlpha = isDarkHexColor(bgColor) ? Math.min(0.45, highlighterOpacity + 0.08) : highlighterOpacity;
-      ctx.drawImage(hCanvas, 0, 0);
-      ctx.restore();
+      // 본 판에는 한 프레임에 한 번, 바뀐 영역만 다시 합성해요
+      if (!hlRafRef.current) hlRafRef.current = requestAnimationFrame(compositeHighlighter);
       return;
     }
 
@@ -2574,17 +2643,17 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
     if (tool === 'pen' || tool === 'eraser') {
       // ✏️ 연필(Pencil)은 매끈한 솔리드 벡터 스트로크를 그리지 않고 다중 미세 흑연 파티클 분사 엔진으로 렌더링
       if (penType !== 'pencil') {
-        if (pts.length >= 3) {
-          const pPrev = pts[pts.length - 2];
-          const pCurr = pts[pts.length - 1];
-          const midX = (pPrev.x + pCurr.x) / 2;
-          const midY = (pPrev.y + pCurr.y) / 2;
-          ctx.quadraticCurveTo(pPrev.x, pPrev.y, midX, midY);
-          ctx.stroke();
-        } else {
-          ctx.lineTo(pos.x, pos.y);
-          ctx.stroke();
-        }
+        // ⚡ 새로 생긴 조각만 그려요 (예전엔 한 획 전체를 매번 다시 그려서, 길게 쓸수록 느려졌어요)
+        const pPrev = pts[pts.length - 2];
+        const pCurr = pts[pts.length - 1];
+        const from = lastMidRef.current || { x: pPrev.x, y: pPrev.y };
+        const mid = { x: (pPrev.x + pCurr.x) / 2, y: (pPrev.y + pCurr.y) / 2 };
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        if (pts.length >= 3) ctx.quadraticCurveTo(pPrev.x, pPrev.y, mid.x, mid.y);
+        else ctx.lineTo(mid.x, mid.y);
+        ctx.stroke();
+        lastMidRef.current = mid;
       }
 
       if (tool === 'pen' && penType === 'pencil' && lastPoint) {
@@ -2702,17 +2771,36 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
     // 형광펜 오프스크린 캔버스 최종 완료
     if (tool === 'pen' && penType === 'highlighter' && isDrawing) {
       const hCanvas = highlighterCanvasRef.current;
+      // 아직 합성하지 않은 마지막 조각까지 반영
+      if (hlRafRef.current) {
+        cancelAnimationFrame(hlRafRef.current);
+        hlRafRef.current = 0;
+      }
+      compositeHighlighter();
       if (hCanvas) {
         const hCtx = hCanvas.getContext('2d');
         if (hCtx) {
           hCtx.restore?.();
         }
       }
+      hlSnapRef.current = null;
+      hlBoxRef.current = null;
+      lastMidRef.current = null;
       setSnapshot(null);
       strokePointsRef.current = [];
       setIsDrawing(false);
       return;
     }
+
+    // 마지막 중간점 → 끝점까지 이어서 획 끝이 짧게 잘리지 않게
+    if ((tool === 'pen' || tool === 'eraser') && penType !== 'pencil' && penType !== 'highlighter' && isDrawing && lastMidRef.current && strokePointsRef.current.length > 1) {
+      const last = strokePointsRef.current[strokePointsRef.current.length - 1];
+      ctx.beginPath();
+      ctx.moveTo(lastMidRef.current.x, lastMidRef.current.y);
+      ctx.lineTo(last.x, last.y);
+      ctx.stroke();
+    }
+    lastMidRef.current = null;
 
     // 획 테이퍼링 (끝점이 뾰족하게 마감)
     if (tool === 'pen' && penType === 'pen' && isDrawing && strokePointsRef.current.length > 2) {

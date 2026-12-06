@@ -127,6 +127,37 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const toYmd = (d: Date) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 
 /** 급식: from ~ to (YYYYMMDD) 중식 위주 */
+/** 🍚 급식 메뉴 한 줄 → 이름 + 알레르기 번호 (1~19)
+ *  NEIS 표기 예: '쇠고기미역국(5.6.13.16)' · '돈육김치볶음 (5.6.9.10.13.)' · '*수제돈까스(1.2.5.6.10.12.13)' · '깍두기 9.13.'
+ *  - 괄호가 여러 개면 숫자만 든 괄호를 모두 모아요 · 괄호 없이 끝에 '5.6.13.' 처럼 붙은 번호도 읽어요
+ *  - &amp; 같은 글자 표기를 바로잡고, 1~19 밖의 숫자는 버려요 */
+export function parseMealDish(raw: string): { name: string; allergies: number[] } {
+  let d = String(raw || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .trim();
+  const nums: number[] = [];
+  d = d.replace(/\(\s*(\d{1,2}(?:\s*\.\s*\d{1,2})*)\s*\.?\s*\)/g, (_m, g: string) => {
+    g.split('.').forEach((x) => nums.push(parseInt(x, 10)));
+    return '';
+  });
+  // 괄호 없이 끝에 붙은 번호 (점이 하나 이상 있어야 번호로 봐요 → '비타500' 같은 이름은 그대로)
+  const tail = /\s*(\d{1,2}(?:\.\d{1,2})*\.)\s*$|\s+(\d{1,2}(?:\.\d{1,2})+)\s*$/.exec(d);
+  if (tail) {
+    const g = tail[1] || tail[2] || '';
+    const ns = g.split('.').filter(Boolean).map((x) => parseInt(x, 10));
+    if (ns.length && ns.every((n) => n >= 1 && n <= 19)) {
+      nums.push(...ns);
+      d = d.slice(0, tail.index);
+    }
+  }
+  const allergies = [...new Set(nums.filter((n) => Number.isInteger(n) && n >= 1 && n <= 19))].sort((a, b) => a - b);
+  return { name: d.replace(/\s+/g, ' ').trim(), allergies };
+}
+
 export async function fetchMeals(s: NeisSchool, from: string, to: string): Promise<{ ok: boolean; days: MealDay[]; message?: string }> {
   try {
     const json = await fetchExternalJson<any>(
@@ -165,13 +196,7 @@ export async function fetchMeals(s: NeisSchool, from: string, to: string): Promi
           .split(/<br\s*\/?>/i)
           .map((d: string) => d.trim())
           .filter(Boolean)
-          .map((d: string) => {
-            const nums = (d.match(/\(([\d.\s]+)\)/)?.[1] || '')
-              .split('.')
-              .map((x) => parseInt(x, 10))
-              .filter((n) => !isNaN(n));
-            return { name: d.replace(/\([\d.\s]+\)/g, '').replace(/\s+/g, ' ').trim(), allergies: [...new Set(nums)].sort((a, b) => a - b) };
-          }),
+          .map((d: string) => parseMealDish(d)),
       }));
     return { ok: true, days };
   } catch (e: any) {

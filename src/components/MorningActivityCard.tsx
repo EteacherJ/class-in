@@ -5,6 +5,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { FitBox } from './FitBox';
 import { EMPTY_MA, activityFor, dkey, readMA, saveMA, useMorningActivities, MA_KEY, type MorningActivity } from '../utils/morningActivity';
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -184,6 +185,7 @@ export const MorningActivityCard: React.FC<{ fontScale?: number }> = ({ fontScal
           📅 주간 등록
         </button>
       </h3>
+      <FitBox min={11} max={Math.round(32 * fontScale)} data-testid="fit-mact">
       {a && (a.topic || a.guide) ? (
         <div className="dm-mact-view">
           {a.topic && <div className="dm-mact-topic">{a.topic}</div>}
@@ -203,6 +205,7 @@ export const MorningActivityCard: React.FC<{ fontScale?: number }> = ({ fontScal
       ) : (
         <p className="dm-mempty">📅 주간 등록을 눌러 월~금 아침활동을 미리 적어 두세요</p>
       )}
+      </FitBox>
       {open && <WeekEditor start={today} onClose={() => setOpen(false)} />}
     </div>
   );
