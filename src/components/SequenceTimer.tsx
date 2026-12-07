@@ -41,6 +41,7 @@ import {
   useSeq,
   type SeqStage,
 } from '../utils/seqTimer';
+import { WidgetHead } from './WidgetHead';
 
 interface Props {
   variant: 'display' | 'widget';
@@ -526,7 +527,8 @@ export const SequenceTimer: React.FC<Props> = ({ variant, onOpenDisplay }) => {
     );
   }
   return (
-    <div className="sq sq--widget" data-sq>
+    <div className="wg-shell sq sq--widget" data-sq>
+      <WidgetHead icon={<span className="text-[15px]">🪜</span>} title="순차 타이머" sub="준비 → 활동 → 발표처럼 단계별로" />
       {hero}
       {track}
       {controls}

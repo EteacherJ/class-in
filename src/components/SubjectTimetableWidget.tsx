@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar, Clock, AlertCircle, ChevronRight, CheckCircle2, BookOpen } from 'lucide-react';
 import { ClassConfig } from '../types';
+import { WidgetHead } from './WidgetHead';
 
 interface SubjectTimetableWidgetProps {
   config: ClassConfig;
@@ -86,7 +87,8 @@ export const SubjectTimetableWidget: React.FC<SubjectTimetableWidgetProps> = ({ 
   const currentClassInfo = todaySchedule[currentPeriod];
 
   return (
-    <div className="flex flex-col h-full space-y-3 p-1">
+    <div className="wg-shell flex flex-col h-full space-y-3 p-1 pt-4">
+      <WidgetHead icon={<span className="text-[15px]">📅</span>} title="반별 통합 시간표" sub="여러 반 시간표 · 현재 교시" />
       {/* 1. 상단 현재 교시 실시간 배너 */}
       <div className="p-3 bg-gradient-to-r from-indigo-500/10 via-cyan-500/10 to-sky-500/10 dark:from-indigo-950/40 dark:via-cyan-950/40 dark:to-sky-950/40 rounded-2xl border border-indigo-200/80 dark:border-cyan-500/30 flex items-center justify-between shadow-xs">
         <div className="flex items-center gap-2.5">

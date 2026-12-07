@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Volume2, VolumeX, Mic, Maximize2 } from 'lucide-react';
 import { useNoiseMonitor } from '../utils/mic';
 import { TigerStatusCharacter, TigerStatus } from './TigerStatusCharacter';
+import { WidgetHead } from './WidgetHead';
 
 interface NoiseMonitorWidgetProps {
   onShowToast: (msg: string) => void;
@@ -85,69 +86,28 @@ export function NoiseMonitorWidget({ onShowToast, onOpenStudentDisplay }: NoiseM
   };
 
   return (
-    <div className="w-full h-full p-4 sm:p-5 flex flex-col justify-between relative group select-none overflow-hidden">
-      {/* 1. Header: 타이틀, 실시간 반응 호랑이 캐릭터, 컨트롤 버튼 */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-sm shadow-2xs">
-            <Mic className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-              <span>소음 측정</span>
-              <span className="text-[10px] bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-extrabold px-1.5 py-0.2 rounded-md">
-                호치 테마
-              </span>
-            </h3>
-            <p className="text-[10px] text-slate-400 font-medium">아기 호랑이를 깨우지 말아주세요</p>
-          </div>
-        </div>
-
-        {/* 우측 도구: 호랑이 상태 배지, 보조모니터 송출, 마이크 토글 */}
-        <div className="flex items-center gap-2">
-          {/* 🐯 [요구사항 1] 소음 데시벨에 따라 3단계로 반응하는 호랑이 캐릭터 */}
-          <div className="border-r border-slate-200 dark:border-slate-700 pr-2">
-            <TigerStatusCharacter
-              status={tigerStatus}
-              size="sm"
-              showLabel={true}
-              onClick={handleTigerClick}
-              className="hover:scale-105 transition cursor-pointer"
-            />
-          </div>
-
-          {onOpenStudentDisplay && (
-            <button
-              onClick={() => onOpenStudentDisplay('noise')}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-800 transition cursor-pointer"
-              title="학생 보조 모니터로 크게 송출"
-            >
-              <Maximize2 className="w-4 h-4" />
-            </button>
-          )}
-
-          <button
-            onClick={handleToggleMic}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-95 ${
-              isListening
-                ? 'bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:border-rose-800'
-                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-200 dark:shadow-none'
-            }`}
-          >
-            {isListening ? (
-              <>
-                <VolumeX className="w-3.5 h-3.5" />
-                <span>중지</span>
-              </>
-            ) : (
-              <>
-                <Volume2 className="w-3.5 h-3.5" />
-                <span>시작</span>
-              </>
+    <div className="wg-shell w-full h-full p-4 sm:p-5 flex flex-col justify-between relative group select-none overflow-hidden">
+      {/* 1. 공통 머리 (v1.1.66) — 호랑이는 가운데 카드에서 크게 보여요 */}
+      <WidgetHead
+        icon={<Mic className="w-4 h-4" />}
+        title="소음 측정"
+        badge={isListening ? '측정 중' : null}
+        badgeTone="ok"
+        sub="아기 호랑이를 깨우지 말아 주세요"
+        actions={
+          <>
+            {onOpenStudentDisplay && (
+              <button type="button" className="wg-btn is-icon" onClick={() => onOpenStudentDisplay('noise')} title="학생 보조 모니터로 크게 송출" aria-label="보조 모니터로 송출">
+                <Maximize2 className="w-4 h-4" />
+              </button>
             )}
-          </button>
-        </div>
-      </div>
+            <button type="button" className={`wg-btn ${isListening ? '' : 'is-primary'}`} onClick={handleToggleMic}>
+              {isListening ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+              <span>{isListening ? '중지' : '시작'}</span>
+            </button>
+          </>
+        }
+      />
 
       {/* 2. [요구사항 1-다] 중앙: 상태 호랑이 캐릭터 + 음성 이퀄라이저 바 + 데시벨(dB) + 소음 강도 알림 배지 */}
       <div className="flex-1 min-h-0 flex flex-col items-center justify-center my-2 gap-2.5">

@@ -6,6 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import type { Student } from '../types';
 import { HW_KINDS, dueLabel, isActiveToday, missingOf, newTask, toggleDone, updateTask, useHomework, ymd, type HwTask } from '../utils/homeworkStore';
+import { WidgetHead } from './WidgetHead';
 
 const defaultDue = () => `${ymd()}T15:00`;
 
@@ -37,26 +38,24 @@ export const HomeworkCheckWidget: React.FC<{ students: Student[]; onShowToast: (
   const pct = total ? Math.round((doneN / total) * 100) : 0;
 
   return (
-    <section className="hw-w w-full h-full p-3.5 sm:p-4 flex flex-col gap-2.5 overflow-hidden text-slate-800 dark:text-slate-100" data-homework-widget>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white grid place-items-center text-sm shadow-xs">📮</div>
-          <div className="min-w-0">
-            <div className="font-extrabold text-sm">과제 · 알림장 검사</div>
-            <div className="text-[10px] text-slate-400">이름을 누르면 냈어요 ✅ · 길게 누르면 사정 있음</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          {onOpenDisplay && (
-            <button type="button" onClick={onOpenDisplay} className="px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer" title="보조화면(전자칠판)에 터치 제출판 띄우기" data-hw-display>
-              🖥 보조화면
+    <section className="wg-shell hw-w w-full h-full p-3.5 sm:p-4 flex flex-col gap-2.5 overflow-hidden text-slate-800 dark:text-slate-100" data-homework-widget>
+      <WidgetHead
+        icon={<span className="text-[15px]">📮</span>}
+        title="과제 · 알림장 검사"
+        sub="누르면 냈어요 · 길게 누르면 사정 있음"
+        actions={
+          <>
+            {onOpenDisplay && (
+              <button type="button" onClick={onOpenDisplay} className="wg-btn is-icon" title="보조화면(전자칠판)에 터치 제출판 띄우기" aria-label="보조화면에 띄우기" data-hw-display>
+                🖥
+              </button>
+            )}
+            <button type="button" onClick={() => setAdding((v) => !v)} className={`wg-btn ${adding ? '' : 'is-primary'}`} data-hw-add>
+              <span>{adding ? '닫기' : '＋ 새 과제'}</span>
             </button>
-          )}
-          <button type="button" onClick={() => setAdding((v) => !v)} className="px-2 py-1 rounded-lg text-[11px] font-black bg-violet-600 text-white hover:bg-violet-700 cursor-pointer" data-hw-add>
-            ＋ 새 과제
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {adding && (
         <div className="p-2.5 rounded-xl bg-violet-50/80 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800 space-y-1.5">

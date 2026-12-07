@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { SchoolInfoContact } from '../types';
+import { WidgetHead } from './WidgetHead';
 
 interface SchoolInfoWidgetProps {
   onShowToast?: (msg: string) => void;
@@ -212,49 +213,23 @@ export const SchoolInfoWidget: React.FC<SchoolInfoWidgetProps> = ({ onShowToast 
   };
 
   return (
-    <section className="w-full h-full p-3 sm:p-3.5 flex flex-col select-none overflow-hidden bg-white/40 dark:bg-[#101a2d]">
-      {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-[#1e2c44] shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-teal-100 dark:bg-teal-950/80 text-teal-600 dark:text-teal-400 flex items-center justify-center font-bold text-xs">
-            <Phone className="w-4 h-4" />
+    <section className="wg-shell w-full h-full p-3 sm:p-3.5 flex flex-col select-none overflow-hidden bg-white/40 dark:bg-[#101a2d]">
+      {/* Header — v1.1.66 공통 머리 */}
+      <WidgetHead
+        icon={<Phone className="w-4 h-4" />}
+        title="학교 정보"
+        sub={activeTab === 'contacts' ? '내선번호 · 업무 연락' : '자주 찾는 교육몰'}
+        actions={
+          <div className="wg-seg" role="group" aria-label="보기">
+            <button type="button" className={activeTab === 'contacts' ? 'is-on' : ''} onClick={() => setActiveTab('contacts')} title="교내 업무연락 및 내선번호">
+              <Phone className="w-3.5 h-3.5" />
+            </button>
+            <button type="button" className={activeTab === 'malls' ? 'is-on' : ''} onClick={() => setActiveTab('malls')} title="자주 찾는 교육몰/쇼핑몰" aria-label="자주 찾는 교육몰/쇼핑몰">
+              <ShoppingCart className="w-3.5 h-3.5" />
+            </button>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-sm text-slate-900 dark:text-[#f8fafc]">학교 정보 및 내선번호</span>
-            <span className="text-[10px] text-slate-400 dark:text-slate-500 hidden sm:inline">행정실 / 교무실</span>
-          </div>
-        </div>
-
-        {/* Tab switcher (아이콘 전용 탭 전환 버튼) */}
-        <div className="flex bg-slate-100 dark:bg-[#0c1424] p-0.5 rounded-lg border border-transparent dark:border-[#1e2c44]">
-          <button
-            type="button"
-            onClick={() => setActiveTab('contacts')}
-            title="교내 업무연락 및 내선번호"
-            aria-label="교내 업무연락 및 내선번호"
-            className={`p-1.5 rounded-md transition cursor-pointer flex items-center justify-center ${
-              activeTab === 'contacts'
-                ? 'bg-white dark:bg-[#1e2c44] text-teal-600 dark:text-[#38bdf8] shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-            }`}
-          >
-            <Phone className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('malls')}
-            title="자주 찾는 교육몰/쇼핑몰"
-            aria-label="자주 찾는 교육몰/쇼핑몰"
-            className={`p-1.5 rounded-md transition cursor-pointer flex items-center justify-center ${
-              activeTab === 'malls'
-                ? 'bg-white dark:bg-[#1e2c44] text-teal-600 dark:text-[#38bdf8] shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-            }`}
-          >
-            <ShoppingCart className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Body Area */}
       <div className="flex-1 overflow-y-auto custom-scrollbar pt-3 flex flex-col min-h-0 space-y-2">

@@ -242,6 +242,7 @@ export const FixedWidgetStage: React.FC<Props> = ({
     if (l.open[id] || l.full === id) fold(id);
     else openQuarter(id);
   };
+  const lastClickRef = useRef<{ id: string; wasOn: boolean } | null>(null);
   const toggleFull = (id: string) => {
     if (popup?.id === id) onClosePopup();
     pulseAnim();
@@ -378,8 +379,20 @@ export const FixedWidgetStage: React.FC<Props> = ({
               role="button"
               tabIndex={0}
               aria-pressed={on}
-              title={on ? `${getTitle(id)} 접기` : `${getTitle(id)} 펼치기 (1/4 크기)`}
-              onClick={() => toggleOpen(id)}
+              title={`${on ? `${getTitle(id)} 접기` : `${getTitle(id)} 펼치기 (1/4 크기)`} · 두 번 누르면 크게 보기`}
+              onClick={(e) => {
+                if (e.detail > 1) return; // 두 번째 누름은 아래 더블클릭에서 처리
+                lastClickRef.current = { id, wasOn: on };
+                toggleOpen(id);
+              }}
+              onDoubleClick={(e) => {
+                // v1.1.66: 두 번 누르면 오른쪽 영역 전체로 크게 (다시 두 번 누르면 원래대로)
+                e.preventDefault();
+                const lc = lastClickRef.current;
+                if (lc && lc.id === id && lc.wasOn) toggleOpen(id); // 첫 번째 누름으로 접힌 것을 되돌려요
+                lastClickRef.current = null;
+                toggleFull(id);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();

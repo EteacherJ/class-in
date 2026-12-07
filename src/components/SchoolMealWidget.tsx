@@ -11,6 +11,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { SchoolMealDay } from '../types';
+import { WidgetHead } from './WidgetHead';
 import { ALLERGY_NAMES } from '../data/mealAndDDayData';
 import {
   EDU_OFFICES,
@@ -196,79 +197,31 @@ export const SchoolMealWidget: React.FC<SchoolMealWidgetProps> = ({ schoolName =
   const meal = currentMeal || emptyMeal;
 
   return (
-    <section className="w-full h-full p-3.5 sm:p-4 flex flex-col justify-between text-slate-800 dark:text-slate-100">
+    <section className="wg-shell w-full h-full p-3.5 sm:p-4 flex flex-col justify-between text-slate-800 dark:text-slate-100">
       {/* 1. Header Bar */}
       <div>
-        <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-xs">
-              <Utensils className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm text-slate-900 dark:text-white">
-                  오늘의 급식
-                </span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 font-bold">
-                  {meal.dayOfWeek}
-                </span>
+        <WidgetHead
+          icon={<Utensils className="w-4 h-4" />}
+          title="오늘의 급식"
+          badge={meal.dayOfWeek}
+          sub={currentSchool}
+          actions={
+            <>
+              <div className="wg-seg" role="group" aria-label="급식 날짜">
+                <button type="button" className={selectedDayKey === 'today' ? 'is-on' : ''} onClick={() => setSelectedDayKey('today')}>
+                  오늘
+                </button>
+                <button type="button" className={selectedDayKey === 'tomorrow' ? 'is-on' : ''} onClick={() => setSelectedDayKey('tomorrow')}>
+                  다음
+                </button>
               </div>
-              <p className="text-[10px] text-slate-400 truncate max-w-[160px] sm:max-w-[220px]" title={school?.address || ''}>
-                {currentSchool}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1">
-            {/* Day Switcher */}
-            <div className="flex bg-slate-100 dark:bg-[#0c1424] border border-transparent dark:border-[#1e2c44] p-0.5 rounded-lg text-[10px] font-bold">
-              <button
-                type="button"
-                onClick={() => setSelectedDayKey('today')}
-                className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
-                  selectedDayKey === 'today'
-                    ? 'bg-white dark:bg-[#101a2d] text-amber-600 dark:text-amber-300 shadow-xs border border-transparent dark:border-[#1e2c44]'
-                    : 'text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                오늘
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedDayKey('tomorrow')}
-                className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
-                  selectedDayKey === 'tomorrow'
-                    ? 'bg-white dark:bg-[#101a2d] text-amber-600 dark:text-amber-300 shadow-xs border border-transparent dark:border-[#1e2c44]'
-                    : 'text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                다음 급식
-              </button>
-            </div>
-
-            {/* School Search Toggle */}
-            <button
-              type="button"
-              onClick={() => setIsSearchOpen(!isSearchOpen)}
-              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#101a2d] border border-transparent dark:hover:border-[#1e2c44] transition cursor-pointer"
-              title="학교알리미 학교 변경"
-            >
-              <Search className="w-3.5 h-3.5" />
-            </button>
-
-            {/* Refresh / Sync Button (요구사항 12: 학교알리미/NEIS 실시간 새로고침) */}
-            <button
-              type="button"
-              onClick={handleFetchFromSchoolInfo}
-              className={`p-1 rounded-lg text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-[#101a2d] border border-transparent dark:hover:border-[#1e2c44] transition cursor-pointer ${
-                isFetching ? 'animate-spin text-amber-500' : ''
-              }`}
-              title="NEIS/학교알리미 실시간 급식 식단 새로고침"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+            </>
+          }
+          more={[
+            { key: 'refresh', label: isFetching ? '불러오는 중…' : '급식 새로고침', icon: <RefreshCw className="w-4 h-4" />, onClick: handleFetchFromSchoolInfo },
+            { key: 'school', label: '학교 변경', icon: <Search className="w-4 h-4" />, active: isSearchOpen, onClick: () => setIsSearchOpen(!isSearchOpen) },
+          ]}
+        />
 
         {/* 학교 찾기: 이름 + 시·도 */}
         {isSearchOpen && (

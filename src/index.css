@@ -6640,3 +6640,25 @@ html[data-ui-skin="cyber-glossy"], html.dark { --wg-accent: #38BDF8; --wg-accent
 @container (max-width: 300px) {
   .wg-actions .wg-btn:not(.is-primary) > span { display: none; }
 }
+/* v1.1.66 공통 머리: 배지 · 구분선 없는 형태 */
+.wg-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.wg-badge { flex: none; font-size: 11px; font-weight: 800; line-height: 1; padding: 4px 7px; border-radius: 999px; white-space: nowrap; }
+.wg-badge.is-accent { background: var(--wg-accent-bg); color: var(--wg-accent-ink); }
+.wg-badge.is-ok { background: rgba(16,185,129,.12); color: #047857; }
+.wg-badge.is-warn { background: rgba(245,158,11,.14); color: #92400e; }
+.wg-badge.is-muted { background: rgba(148,163,184,.16); color: #475569; }
+.dark .wg-badge.is-ok { color: #6ee7b7; } .dark .wg-badge.is-warn { color: #fcd34d; } .dark .wg-badge.is-muted { color: #cbd5e1; }
+.wg-head.is-plain { border-bottom: 0; padding-bottom: 0; }
+.wg-btn.is-icon { width: 30px; padding: 0; justify-content: center; }
+.wg-btn.is-on { background: var(--wg-accent-bg); color: var(--wg-accent-ink); border-color: var(--wg-accent); }
+.wg-select { height: 30px; border-radius: 9px; border: 1px solid rgba(148,163,184,.38); background: #fff; font-size: 12.5px; font-weight: 700; color: #334155; padding: 0 26px 0 10px; cursor: pointer; }
+.dark .wg-select { background: rgba(15,23,42,.6); color: #e2e8f0; border-color: rgba(148,163,184,.25); }
+/* 제목이 버튼에 밀려 찌그러지지 않게 — 좁은 카드에서는 보조 버튼을 아이콘만 */
+.wg-titles { min-width: 96px; }
+@container (max-width: 560px) {
+  .wg-actions .wg-btn:not(.is-primary) > span { display: none; }
+  .wg-actions .wg-btn:not(.is-primary) { padding: 0 8px; }
+}
+@container (max-width: 420px) {
+  .wg-head .wg-badge { display: none; }
+}

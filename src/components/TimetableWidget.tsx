@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Calendar, Clock, BookOpen, CheckCircle2, Bold, Italic, Underline, List, Palette, Trash2, Edit3 } from 'lucide-react';
+import { WidgetHead } from './WidgetHead';
 import { DailySchedule, SchedulePeriod, ClassConfig } from '../types';
 import { getDayTypeInfo } from '../utils/koreanHolidays';
 import { sanitizeRichHtml } from '../utils/sanitizeHtml';
@@ -82,63 +83,38 @@ export const TimetableWidget: React.FC<TimetableWidgetProps> = ({ schedule, conf
     : null;
 
   return (
-    <section className="w-full h-full p-4 sm:p-5 flex flex-col justify-between select-none overflow-hidden">
-      {/* 1. 위젯 상단 헤더 & 요일 선택기 */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap gap-2">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-bold text-xs shadow-xs">
-            <Calendar className="w-4 h-4" />
+    <section className="wg-shell w-full h-full p-4 sm:p-5 flex flex-col justify-between select-none overflow-hidden">
+      {/* 1. 공통 머리 (v1.1.66) + 요일 선택 */}
+      <WidgetHead
+        icon={<Calendar className="w-4 h-4" />}
+        title="수업 시간표"
+        sub={`${selectedDay}요일 기준`}
+        badge={activeDayStatusLabel || null}
+        badgeTone={todayDayType.type === 'holiday' ? 'warn' : 'accent'}
+        actions={
+          <div className="wg-seg" role="group" aria-label="요일 선택">
+            {days.map((d) => {
+              const isDayDiscretionary = (schedule[d] || []).some(
+                (p: any) => (p.period === 1 || p.period === '1') && p.subject && p.subject.includes('재량휴업')
+              );
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  className={`relative ${selectedDay === d ? 'is-on' : ''}`}
+                  onClick={() => {
+                    setSelectedDay(d);
+                    onShowToast(`📅 ${d}요일 시간표로 전환되었습니다.`);
+                  }}
+                >
+                  {d}
+                  {isDayDiscretionary && <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-amber-500" />}
+                </button>
+              );
+            })}
           </div>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="font-black text-sm text-slate-900 dark:text-slate-100">수업 시간표</span>
-            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold">
-              ({selectedDay}요일 기준)
-            </span>
-            {activeDayStatusLabel && (
-              <span
-                className={`text-[9.5px] font-black px-1.5 py-0.2 rounded-md border flex items-center gap-0.5 shadow-2xs ${
-                  isSelectedDayDiscretionary || todayDayType.type === 'discretionary'
-                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-400/40'
-                    : todayDayType.type === 'holiday'
-                    ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-400/40'
-                    : 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-400/40'
-                }`}
-              >
-                {activeDayStatusLabel}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* 요일 전환 버튼 그룹 */}
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#0c1424] border border-transparent dark:border-[#1e2c44] p-0.5 rounded-xl">
-          {days.map((d) => {
-            const isDayDiscretionary = (schedule[d] || []).some(
-              (p: any) => (p.period === 1 || p.period === '1') && p.subject && p.subject.includes('재량휴업')
-            );
-            return (
-              <button
-                key={d}
-                type="button"
-                onClick={() => {
-                  setSelectedDay(d);
-                  onShowToast(`📅 ${d}요일 시간표로 전환되었습니다.`);
-                }}
-                className={`px-2 py-0.5 rounded-lg text-[11px] font-black transition cursor-pointer relative ${
-                  selectedDay === d
-                    ? 'bg-white dark:bg-[#101a2d] text-indigo-600 dark:text-indigo-400 shadow-2xs border border-transparent dark:border-[#1e2c44]'
-                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                }`}
-              >
-                {d}
-                {isDayDiscretionary && (
-                  <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-amber-500 ring-1 ring-white dark:ring-slate-900" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+        }
+      />
 
       {/* 2. 메인 스크롤 콘텐츠 영역 (오늘 시간표 + 내일 시간표 동시 노출) */}
       <div className="flex-1 min-h-0 overflow-y-auto custom-scroll py-2.5 space-y-3 pr-1">

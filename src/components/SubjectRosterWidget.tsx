@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Users, Sparkles, Award, CheckCircle, RefreshCw } from 'lucide-react';
 import { ClassConfig } from '../types';
+import { WidgetHead } from './WidgetHead';
 
 interface SubjectRosterWidgetProps {
   config: ClassConfig;
@@ -134,7 +135,8 @@ export const SubjectRosterWidget: React.FC<SubjectRosterWidgetProps> = ({ onShow
   };
 
   return (
-    <div className="flex flex-col h-full space-y-3 p-1">
+    <div className="wg-shell flex flex-col h-full space-y-3 p-1 pt-4">
+      <WidgetHead icon={<span className="text-[15px]">👥</span>} title="반별 명렬표" sub={selectedClass ? `${selectedClass}반` : '반을 골라 주세요'} />
       {/* 1. 상단 학급 퀵 전환 칩 */}
       <div className="flex items-center justify-between gap-1 flex-wrap">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar">

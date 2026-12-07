@@ -3,6 +3,7 @@ import { Wand2, Sparkles, History } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Student } from '../types';
 import { getTimerAlert, playPickTick, playTimerSound } from '../utils/timerAlerts';
+import { WidgetHead } from './WidgetHead';
 
 interface PickerWidgetProps {
   students: Student[];
@@ -162,25 +163,24 @@ export const PickerWidget: React.FC<PickerWidgetProps> = ({
   };
 
   return (
-    <section className="w-full h-full p-4 sm:p-5 flex flex-col justify-between">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-xs">
-            <Wand2 className="w-4 h-4" />
-          </div>
-          <span className="font-bold text-sm text-slate-900">발표자 추천</span>
-        </div>
-
-        <select
-          value={filterMode}
-          onChange={(e) => setFilterMode(e.target.value as 'all' | 'unselected' | 'team')}
-          className="text-xs bg-slate-100 border-0 rounded-lg px-2.5 py-1 font-semibold text-slate-700 focus:ring-1 focus:ring-purple-400 cursor-pointer"
-        >
-          <option value="all">전체 무작위 ({students.length}명)</option>
-          <option value="unselected">미발표 학생 우선</option>
-          <option value="team">모둠별 대표 추천</option>
-        </select>
-      </div>
+    <section className="wg-shell w-full h-full p-4 sm:p-5 flex flex-col justify-between">
+      <WidgetHead
+        icon={<Wand2 className="w-4 h-4" />}
+        title="발표자 추천"
+        sub={`${students.length}명 중 공정하게`}
+        actions={
+          <select
+            value={filterMode}
+            onChange={(e) => setFilterMode(e.target.value as 'all' | 'unselected' | 'team')}
+            className="wg-select"
+            aria-label="뽑는 방식"
+          >
+            <option value="all">전체 무작위</option>
+            <option value="unselected">미발표 우선</option>
+            <option value="team">모둠 대표</option>
+          </select>
+        }
+      />
 
       {/* Center Showcase Frame */}
       <div className="my-4 bg-gradient-to-b from-purple-50/70 via-slate-50/50 to-white rounded-2xl border border-purple-100/90 p-5 text-center flex flex-col items-center justify-center min-h-[120px] relative overflow-hidden">
@@ -198,7 +198,7 @@ export const PickerWidget: React.FC<PickerWidgetProps> = ({
       <button
         onClick={triggerPicker}
         disabled={isRolling}
-        className="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-extrabold text-sm rounded-2xl shadow-md shadow-purple-200 transition active:scale-98 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+        className="w-full py-3 text-white font-extrabold text-sm rounded-2xl transition active:scale-98 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 hover:brightness-110" style={{ background: 'var(--wg-accent)' }}
       >
         <Sparkles className="w-4 h-4" />
         <span>{isRolling ? '추첨 중...' : '두근두근 뽑기 (R)'}</span>

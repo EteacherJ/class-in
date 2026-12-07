@@ -16,7 +16,9 @@ import {
   ArrowUp,
   ArrowDown,
   Check,
+  Lightbulb,
 } from 'lucide-react';
+import { WidgetHead } from './WidgetHead';
 import { IdeaItem, IdeaSettings, IdeaTag, IDEA_PASTEL_COLORS } from '../types';
 
 /**
@@ -158,9 +160,33 @@ export const IdeaNoteWidget: React.FC<IdeaNoteWidgetProps> = ({
   );
 
   return (
-    <div className="idea-note flex flex-col h-full w-full select-none text-slate-800 dark:text-slate-100 relative">
-      {/* 1. 상단: 분류 · 보기 · 설정 · 기록 */}
-      <div className="flex items-center gap-2 px-3 pt-2.5 pb-2 shrink-0">
+    <div className="wg-shell idea-note flex flex-col h-full w-full select-none text-slate-800 dark:text-slate-100 relative">
+      {/* 1. 공통 머리 (v1.1.66) + 분류 칩 */}
+      <div className="px-3 pt-3 shrink-0">
+        <WidgetHead
+          icon={<Lightbulb className="w-4 h-4" />}
+          title="아이디어 노트"
+          sub={`${ideas.length}개 기록`}
+          plain
+          actions={
+            <button type="button" className="wg-btn is-primary" onClick={() => onOpenRecordModal(null)}>
+              <Plus className="w-3.5 h-3.5" />
+              <span>기록</span>
+            </button>
+          }
+          more={[
+            {
+              key: 'view',
+              label: viewMode === 'stack' ? '목록으로 보기' : '한 장씩 보기',
+              icon: viewMode === 'stack' ? <ListIcon className="w-4 h-4" /> : <Layers className="w-4 h-4" />,
+              onClick: () => setViewMode((p) => (p === 'stack' ? 'list' : 'stack')),
+            },
+            { key: 'tags', label: '분류 편집', icon: <Pencil className="w-4 h-4" />, active: editingTags, onClick: () => setEditingTags((v) => !v) },
+            { key: 'settings', label: '아이디어 노트 설정', icon: <Settings className="w-4 h-4" />, onClick: onOpenSettingsModal },
+          ]}
+        />
+      </div>
+      <div className="flex items-center gap-2 px-3 pt-1 pb-2 shrink-0">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0">
           <Chip
             active={selectedTagFilter === 'ALL'}
@@ -197,32 +223,6 @@ export const IdeaNoteWidget: React.FC<IdeaNoteWidgetProps> = ({
             title="분류 편집 (추가 · 이름 · 색 · 순서 · 삭제)"
           >
             <Pencil className="w-3.5 h-3.5" />
-          </button>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => setViewMode((p) => (p === 'stack' ? 'list' : 'stack'))}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            title={viewMode === 'stack' ? '목록으로 보기' : '한 장씩 보기'}
-          >
-            {viewMode === 'stack' ? <ListIcon className="w-4 h-4" /> : <Layers className="w-4 h-4" />}
-          </button>
-          <button
-            type="button"
-            onClick={onOpenSettingsModal}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            title="아이디어 노트 설정"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenRecordModal(null)}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-full shadow-sm transition-all active:scale-95"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">기록</span>
           </button>
         </div>
       </div>

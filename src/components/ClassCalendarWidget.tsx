@@ -31,6 +31,7 @@ import {
   isGasUrl,
   type CalEvent,
 } from '../utils/calendarSync';
+import { WidgetHead } from './WidgetHead';
 
 interface ClassCalendarWidgetProps {
   onShowToast: (msg: string) => void;
@@ -419,54 +420,29 @@ export const ClassCalendarWidget: React.FC<ClassCalendarWidgetProps> = ({ onShow
   const sourceBtn = 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer disabled:opacity-40';
 
   return (
-    <section className="w-full h-full p-3 sm:p-3.5 flex flex-col select-none overflow-hidden bg-transparent" data-calendar-widget>
+    <section className="wg-shell w-full h-full p-3 sm:p-3.5 flex flex-col select-none overflow-hidden bg-transparent" data-calendar-widget>
       <input type="file" ref={fileInputRef} onChange={handleIcsFileUpload} accept=".ics,text/calendar" className="hidden" />
 
-      {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-[#1e2c44] shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-            <CalendarIcon className="w-4 h-4" />
+      {/* Header — v1.1.66 공통 머리 */}
+      <WidgetHead
+        icon={<CalendarIcon className="w-4 h-4" />}
+        title={getWidgetName('calendar')}
+        sub={gasUrl ? '구글 캘린더 연결됨' : '일정 · 할 일'}
+        actions={
+          <div className="wg-seg" role="group" aria-label="보기">
+            <button type="button" className={tab !== 'tasks' ? 'is-on' : ''} onClick={() => setTab('calendar')}>
+              일정
+            </button>
+            <button type="button" className={tab === 'tasks' ? 'is-on' : ''} onClick={() => setTab('tasks')}>
+              할 일 {tasks.filter((t) => !t.completed).length}
+            </button>
           </div>
-          <span className="font-bold text-sm text-slate-900 dark:text-[#f8fafc]">{getWidgetName('calendar')}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setTab(tab === 'tasks' ? 'calendar' : 'tasks')}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer flex items-center gap-1 border ${
-              tab === 'tasks'
-                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                : 'bg-slate-100 hover:bg-slate-200/80 text-slate-600 dark:bg-[#0c1424] dark:hover:bg-[#142036] dark:text-slate-300 border-slate-200/60 dark:border-[#1e2c44]'
-            }`}
-          >
-            <span>할 일</span>
-            <span className={`px-1.5 rounded-full text-[10px] font-extrabold ${tab === 'tasks' ? 'bg-white/20 text-white' : 'bg-blue-500/10 text-blue-600 dark:text-blue-400'}`}>
-              {tasks.filter((t) => !t.completed).length}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setPanelOpen((v) => !v)}
-            className={`px-2 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer flex items-center gap-1 border ${
-              panelOpen ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-100 hover:bg-slate-200/80 text-slate-600 dark:bg-[#0c1424] dark:text-slate-300 border-slate-200/60 dark:border-[#1e2c44]'
-            }`}
-            title="구글 캘린더 · iCal 주소 · .ics 파일 연결"
-            data-cal-connect
-          >
-            <Settings2 className="w-3.5 h-3.5" />
-            <span>연결</span>
-          </button>
-          <button
-            onClick={() => handleSync()}
-            disabled={isSyncing}
-            title="지금 다시 불러오기"
-            className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#142036] text-slate-400 hover:text-blue-400 transition cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-blue-400' : ''}`} />
-          </button>
-        </div>
-      </div>
+        }
+        more={[
+          { key: 'sync', label: isSyncing ? '불러오는 중…' : '지금 다시 불러오기', icon: <RefreshCw className="w-4 h-4" />, onClick: () => !isSyncing && handleSync() },
+          { key: 'connect', label: '캘린더 연결 설정', icon: <Settings2 className="w-4 h-4" />, active: panelOpen, onClick: () => setPanelOpen((v) => !v) },
+        ]}
+      />
 
       <div className="flex-1 overflow-y-auto custom-scrollbar pt-3 flex flex-col min-h-0 space-y-2.5">
         {/* ⚙️ 연결 패널 */}

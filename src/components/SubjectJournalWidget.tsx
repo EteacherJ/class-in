@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BookOpen, Star, Plus, Trash2, CheckCircle2, BookmarkCheck } from 'lucide-react';
 import { ClassConfig } from '../types';
+import { WidgetHead } from './WidgetHead';
 
 interface SubjectJournalWidgetProps {
   config: ClassConfig;
@@ -96,7 +97,8 @@ export const SubjectJournalWidget: React.FC<SubjectJournalWidgetProps> = ({ onSh
   const filteredEntries = entries.filter((e) => e.gradeClass === selectedClass);
 
   return (
-    <div className="flex flex-col h-full space-y-2.5 p-1">
+    <div className="wg-shell flex flex-col h-full space-y-2.5 p-1 pt-4">
+      <WidgetHead icon={<span className="text-[15px]">📝</span>} title="반별 수업 기록장" sub={`기록 ${filteredEntries.length}건`} />
       {/* 1. 상단 학급 선택 칩 */}
       <div className="flex items-center justify-between gap-1 flex-wrap">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar">

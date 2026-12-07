@@ -17,6 +17,7 @@ import {
 import { Student, AttendanceStatus, AttendanceReasonCategory } from '../types';
 import { playSelectedChime } from '../utils/audio';
 import { AttendanceDetailModal, AttendanceDetailSavePayload } from './AttendanceDetailModal';
+import { WidgetHead } from './WidgetHead';
 
 interface AttendanceWidgetProps {
   students: Student[];
@@ -433,100 +434,58 @@ export const AttendanceWidget: React.FC<AttendanceWidgetProps> = ({
   });
 
   return (
-    <div className="w-full h-full p-4 sm:p-5 flex flex-col justify-between relative group overflow-y-auto custom-scrollbar">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm">
-            <UserCheck className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h3 className="text-sm font-bold text-slate-800 dark:text-white">출결 관리</h3>
-              <span className="text-[10px] bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-transparent dark:border-emerald-800/50 font-extrabold px-2 py-0.5 rounded-full">
-                출석률 {attendanceRate}%
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">원클릭 버튼식 출결 &amp; 조퇴/장기결석 사유 입력</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {/* Quick Mark All Present */}
-          <button
-            onClick={handleMarkAllPresent}
-            className="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
-            title="학급 전원 출석 완료로 일괄 체크"
-          >
-            <CheckCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>전원 출석</span>
-          </button>
-
-          {/* 🔄 출석 리셋 — 모두 '미등교'로 (매일 08:00에는 자동으로 한 번) */}
-          {onResetAttendance && (
-            <button
-              onClick={() => {
-                if (window.confirm('오늘 출석을 모두 미등교로 되돌릴까요?\n(장기 결석 학생은 그대로 둬요. 매일 아침 8시에는 자동으로 되돌려져요.)')) onResetAttendance();
-              }}
-              className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
-              title="출석을 모두 미등교로 되돌려요 (매일 08:00 자동)"
-              data-attendance-reset
-            >
-              <span>🔄</span>
-              <span>출석 리셋</span>
+    <div className="wg-shell w-full h-full p-4 sm:p-5 flex flex-col justify-between relative group overflow-y-auto custom-scrollbar">
+      {/* Header — v1.1.66 공통 머리 */}
+      <WidgetHead
+        icon={<UserCheck className="w-4 h-4" />}
+        title="출결 관리"
+        badge={`출석률 ${attendanceRate}%`}
+        badgeTone="ok"
+        sub="버튼 한 번으로 출결 · 사유 입력"
+        actions={
+          <>
+            <button type="button" className="wg-btn is-primary" onClick={handleMarkAllPresent} title="학급 전원 출석 완료로 일괄 체크">
+              <CheckCheck className="w-3.5 h-3.5" />
+              <span>전원 출석</span>
             </button>
-          )}
-
-          {/* Electronic Board Touch Mode Toggle */}
-          <button
-            onClick={() => setIsTouchMode(!isTouchMode)}
-            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${
-              isTouchMode
-                ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
-            }`}
-            title="학생들이 등교하여 자신의 이름을 터치하면 즉시 출석 완료!"
-          >
-            <Smile className="w-3.5 h-3.5" />
-            <span>등교 터치 {isTouchMode ? 'ON' : 'OFF'}</span>
-          </button>
-
-          {/* 보조화면(전자칠판) 출결 모드 열기 버튼 */}
-          {onOpenDualMonitor && (
             <button
-              onClick={() => onOpenDualMonitor('attendance')}
-              className="px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer border bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/80 shadow-2xs"
-              title="전자칠판/보조 모니터에 좌석 배치 기반 등교 터치 및 아침활동 화면 띄우기"
+              type="button"
+              className={`wg-btn ${isTouchMode ? 'is-on' : ''}`}
+              onClick={() => setIsTouchMode(!isTouchMode)}
+              title="학생들이 등교하여 자신의 이름을 터치하면 즉시 출석 완료!"
             >
-              <Monitor className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>보조창 송출</span>
+              <Smile className="w-3.5 h-3.5" />
+              <span>등교 터치 {isTouchMode ? 'ON' : 'OFF'}</span>
             </button>
-          )}
-
-          <button
-            onClick={handleCopySummary}
-            className="p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer border border-slate-200 dark:border-slate-700"
-            title="나이스/교무일지용 출결 텍스트 복사"
-          >
-            {isCopied ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4" />}
-          </button>
-
-          {/* 구글 시트 백업 버튼 */}
-          <button
-            onClick={() => handleBackupToGoogleSheet(false)}
-            disabled={isBackingUp}
-            className={`px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${
-              isBackingUp
-                ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-400 border-blue-200 dark:border-blue-900 cursor-not-allowed'
-                : 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60 shadow-2xs'
-            }`}
-            title={`출결 기록을 구글 스프레드시트에 즉시 백업 (매일 ${effectiveBackupTime} 자동 백업 및 중복 방지 작동 중)`}
-          >
-            <CloudUpload className={`w-3.5 h-3.5 ${isBackingUp ? 'animate-bounce' : 'text-blue-600 dark:text-blue-400'}`} />
-            <span>{isBackingUp ? '백업 중...' : '시트 백업'}</span>
-          </button>
-        </div>
-      </div>
+          </>
+        }
+        more={[
+          {
+            key: 'tv',
+            label: 'TV(보조창)로 송출',
+            icon: <Monitor className="w-4 h-4" />,
+            hidden: !onOpenDualMonitor,
+            onClick: () => onOpenDualMonitor && onOpenDualMonitor('attendance'),
+          },
+          { key: 'copy', label: isCopied ? '복사했어요' : '출결 요약 복사 (나이스용)', icon: isCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />, onClick: handleCopySummary },
+          {
+            key: 'backup',
+            label: isBackingUp ? '백업 중…' : '구글 시트로 백업',
+            icon: <CloudUpload className="w-4 h-4" />,
+            onClick: () => !isBackingUp && handleBackupToGoogleSheet(false),
+          },
+          {
+            key: 'reset',
+            label: '출석 리셋 (모두 미등교)',
+            icon: <span>↺</span>,
+            danger: true,
+            hidden: !onResetAttendance,
+            onClick: () => {
+              if (window.confirm('오늘 출석을 모두 미등교로 되돌릴까요?\n(장기 결석 학생은 그대로 둬요. 매일 아침 8시에는 자동으로 되돌려져요.)')) onResetAttendance && onResetAttendance();
+            },
+          },
+        ]}
+      />
 
       {/* Attendance Statistics Filter Chips (요구사항 11) */}
       <div className="bg-white/60 dark:bg-[#0c1424]/80 p-2.5 rounded-2xl border border-slate-200/60 dark:border-[#1e2c44] mb-3 space-y-2 backdrop-blur-xs">

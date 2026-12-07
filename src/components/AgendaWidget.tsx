@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Bell, Plus, Trash2, ArrowDown, ArrowUp } from 'lucide-react';
 import { AgendaItem, Student } from '../types';
 import { findBirthdayKids, type BirthdayKid } from '../utils/celebrate';
+import { WidgetHead } from './WidgetHead';
 
 interface AgendaWidgetProps {
   agendas: AgendaItem[];
@@ -91,44 +92,26 @@ export const AgendaWidget: React.FC<AgendaWidgetProps> = ({
   };
 
   return (
-    <section className="w-full h-full p-3 sm:p-3.5 flex flex-col bg-transparent select-none overflow-hidden">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100/80 dark:border-[#1e2c44]">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-[#a855f7] flex items-center justify-center font-bold text-xs">
-            <Bell className="w-4 h-4" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-extrabold text-sm text-slate-900 dark:text-[#f8fafc] leading-tight">할 일·전달사항</span>
-            <span className="text-[10px] text-slate-400 dark:text-slate-500">학급 주요 전달사항</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* 글자와 방향아이콘을 활용한 정렬 토글 */}
-          <button
-            type="button"
-            onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-            className="text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-300 flex items-center gap-0.5 cursor-pointer transition select-none"
-            title={sortOrder === 'desc' ? '현재: 최신순 (클릭 시 오래된순 정렬)' : '현재: 오래된순 (클릭 시 최신순 정렬)'}
-          >
-            <span>{sortOrder === 'desc' ? '최신순' : '오래된순'}</span>
-            {sortOrder === 'desc' ? (
-              <ArrowDown className="w-3 h-3 text-purple-500" />
-            ) : (
-              <ArrowUp className="w-3 h-3 text-purple-500" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsAdding(!isAdding)}
-            className="px-2.5 py-1 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs transition cursor-pointer flex items-center gap-1 shadow-xs active:scale-95"
-            title="새 항목 추가"
-          >
+    <section className="wg-shell w-full h-full p-3 sm:p-3.5 flex flex-col bg-transparent select-none overflow-hidden">
+      <WidgetHead
+        icon={<Bell className="w-4 h-4" />}
+        title="할 일·전달사항"
+        sub="학급 주요 전달사항"
+        actions={
+          <button type="button" className={`wg-btn ${isAdding ? '' : 'is-primary'}`} onClick={() => setIsAdding(!isAdding)} title="새 항목 추가">
             <Plus className="w-3.5 h-3.5" />
-            <span>추가</span>
+            <span>{isAdding ? '닫기' : '추가'}</span>
           </button>
-        </div>
-      </div>
+        }
+        more={[
+          {
+            key: 'sort',
+            label: sortOrder === 'desc' ? '오래된순으로 보기' : '최신순으로 보기',
+            icon: sortOrder === 'desc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />,
+            onClick: () => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc')),
+          },
+        ]}
+      />
 
       {/* 🎂 오늘(금요일이면 주말 포함) 생일 친구 — 환경설정 학생 명렬표의 생년월일 기준 */}
       {partyKids.length > 0 ? (

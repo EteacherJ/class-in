@@ -19,6 +19,7 @@ import {
   Maximize2,
   Minimize2,
 } from 'lucide-react';
+import { WidgetHead } from './WidgetHead';
 import { QuoteItem } from '../types';
 
 export interface TeacherQuoteWidgetProps {
@@ -402,13 +403,47 @@ export const TeacherQuoteWidget: React.FC<TeacherQuoteWidgetProps> = ({
     <section
       data-reading-note="true"
       style={{ fontFamily: 'var(--app-font-family, inherit)' }}
-      className={`w-full h-full flex flex-col justify-between items-center select-none overflow-hidden relative rounded-2xl transition-all duration-300 ${
+      className={`wg-shell w-full h-full flex flex-col justify-between items-center select-none overflow-hidden relative rounded-2xl transition-all duration-300 ${
         isStackMode
           ? 'p-2.5 sm:p-3 min-h-[210px] h-[210px] max-h-[210px] bg-[#101a2d] border border-[#1e2c44] text-[#f8fafc] shadow-md'
           : 'p-3 sm:p-4.5 bg-gradient-to-br from-amber-50/40 via-white/40 to-rose-50/30 dark:bg-none dark:bg-transparent dark:border-[#1e2c44] text-slate-800 dark:text-[#f8fafc]'
       }`}
     >
-      {/* 🧭 상단 툴바 & 헤더 영역 (더블클릭 시 스택 이동 ↔ 메인 복원) */}
+      {/* v1.1.66: 큰 화면에서는 공통 머리, 스택(좁은 칸)에서는 예전 툴바 */}
+      {!isStackMode ? (
+        <WidgetHead
+          className="w-full"
+          icon={<BookOpen className="w-4 h-4" />}
+          title="독서 노트"
+          sub={playlist.length ? `${playlist.length}개 문장` : '책 속 좋은 문장'}
+          actions={
+            <>
+              <div className="wg-seg" role="group" aria-label="문장 넘기기">
+                <button type="button" onClick={handlePrevQuote} disabled={playlist.length <= 1} title="이전 문장" aria-label="이전 문장">
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button type="button" className={isAutoPlay ? 'is-on' : ''} onClick={handleToggleAutoPlay} title={isAutoPlay ? '자동 재생 일시정지' : '자동 순차 재생 시작'} aria-label="자동 재생">
+                  {isAutoPlay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                </button>
+                <button type="button" onClick={handleNextQuote} disabled={playlist.length <= 1} title="다음 문장" aria-label="다음 문장">
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </>
+          }
+          more={[
+            { key: 'manage', label: '도서 · 문장 기록 관리', icon: <Edit3 className="w-4 h-4" />, onClick: () => setIsModalOpen(true) },
+            ...INTERVAL_OPTIONS.map((opt) => ({
+              key: `iv-${opt.value}`,
+              label: `넘기는 간격: ${opt.label}`,
+              icon: <Repeat className="w-4 h-4" />,
+              active: intervalMs === opt.value,
+              onClick: () => handleIntervalChange(Number(opt.value)),
+            })),
+            { key: 'stack', label: '스택 보관함으로 접기', icon: <Minimize2 className="w-4 h-4" />, hidden: !onCollapseToStack, onClick: () => onCollapseToStack && onCollapseToStack() },
+          ]}
+        />
+      ) : (
       <div
         onDoubleClick={(e) => {
           e.stopPropagation();
@@ -564,6 +599,7 @@ export const TeacherQuoteWidget: React.FC<TeacherQuoteWidgetProps> = ({
           )}
         </div>
       </div>
+      )}
 
       {/* 📖 메인 영역: 책 속 한 문장 + 하단 도서명·출판사·기록날짜 카드 */}
       <div className={`flex-1 w-full flex flex-col items-center justify-center text-center my-auto overflow-y-auto custom-scrollbar ${
