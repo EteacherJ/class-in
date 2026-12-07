@@ -12,8 +12,10 @@ import {
   X,
   Check,
   ClipboardCheck,
+  Monitor,
 } from 'lucide-react';
 import { ClassRole, Student, RolePeriodInfo } from '../types';
+import { WidgetMoreMenu } from './WidgetMoreMenu';
 import { isCheckDay, isStrictRole, scheduleLabel, WEEK_DAYS } from '../utils/roleSchedule';
 
 
@@ -235,141 +237,56 @@ export const ClassRolesWidget: React.FC<ClassRolesWidgetProps> = ({
   };
 
   return (
-    <div className="w-full h-full p-4 sm:p-5 flex flex-col justify-between relative group">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-pink-50 dark:bg-[#101a2d] text-pink-600 dark:text-pink-400 border border-pink-100 dark:border-[#1e2c44] flex items-center justify-center font-bold text-sm shadow-xs">
-            ✨
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">1인 1역</h3>
-              <span className="text-[10px] bg-pink-100 dark:bg-[#1e1b4b] text-pink-700 dark:text-pink-300 font-extrabold px-2 py-0.5 rounded-full border border-pink-200 dark:border-[#3730a3]">
-                {periodInfo.name || '활동 기간'}
-              </span>
-            </div>
-          </div>
+    <div className="wg-shell w-full h-full p-4 sm:p-5 flex flex-col relative group">
+      {/* Header — v1.1.65: 공통 머리 (주요 버튼 1개 + ⋯) */}
+      <div className="wg-head">
+        <div className="wg-ic" aria-hidden>
+          <Sparkles className="w-4 h-4" />
         </div>
-
-        {/* Action buttons: 일일 평가, 기간 평가, 인쇄, 설정 (요구사항 9) */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {onOpenStudentDisplay && (
-            <button
-              type="button"
-              onClick={() => onOpenStudentDisplay('roles')}
-              className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:!bg-[#0c1424] dark:hover:!bg-[#142036] text-slate-700 dark:!text-slate-200 border border-slate-200/80 dark:!border-[#1e2c44] text-xs font-bold transition-all shadow-xs cursor-pointer"
-              title="보조 모니터로 1인 1역할 현황표 송출"
-            >
-              📺
-            </button>
-          )}
-
-          {/* Daily Evaluation Button (요구사항 9) */}
-          <button
-            type="button"
-            onClick={() => onOpenRolesModal('daily')}
-            className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:!bg-[#0c1424] dark:hover:!bg-[#142036] text-amber-800 dark:!text-amber-300 text-xs font-bold transition-all shadow-xs flex items-center gap-1 border border-amber-200 dark:!border-[#1e2c44] cursor-pointer"
-            title="일일 1인 1역할 실천 여부(O, △, X) 체크"
-          >
-            <Calendar className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-            <span>일일 평가</span>
-          </button>
-
-          {/* Period Evaluation Button (요구사항 9) */}
-          <button
-            type="button"
-            onClick={() => onOpenRolesModal('eval')}
-            className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:!bg-[#0c1424] dark:hover:!bg-[#142036] text-emerald-800 dark:!text-emerald-300 text-xs font-bold transition-all shadow-xs flex items-center gap-1 border border-emerald-200 dark:!border-[#1e2c44] cursor-pointer"
-            title="기간별 종합 점수 및 생기부 피드백"
-          >
-            <Award className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-            <span>기간 평가</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onOpenRolesModal('print');
-              onShowToast('🖨️ 1인 1역할표 및 평가표 A4 인쇄 화면으로 이동합니다.');
-            }}
-            className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:!bg-[#0c1424] dark:hover:!bg-[#142036] text-slate-700 dark:!text-slate-200 border border-slate-200/80 dark:!border-[#1e2c44] text-xs font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer"
-            title="A4 인쇄 화면으로 이동"
-          >
-            <Printer className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-            <span className="hidden sm:inline">A4 인쇄</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenRolesModal('roles')}
-            className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-pink-50 text-pink-700 hover:bg-pink-100 dark:!bg-[#0c1424] dark:hover:!bg-[#142036] dark:!text-pink-300 border border-pink-200/80 dark:!border-[#1e2c44] text-xs font-bold transition-all shadow-xs cursor-pointer"
-            title="1인 1역할 상세 관리 및 배정"
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span>설정</span>
-          </button>
+        <div className="wg-titles">
+          <h3 className="wg-title">1인 1역</h3>
+          <span className="wg-sub">{periodInfo.name || '활동 기간'}</span>
         </div>
-      </div>
-
-      {/* Progress Bar */}
-      <div className="mb-3 space-y-1">
-        <div className="flex justify-between text-[11px] font-bold text-slate-600 dark:text-slate-400">
-          <span>배정 및 실천현황</span>
-          <div className="flex items-center gap-1.5">
-            <span className="font-mono text-pink-600 dark:text-pink-400">배정 {assignPercent}% ({assignedCount}/{totalStudents}명)</span>
-            <span className="font-mono text-emerald-600 dark:text-emerald-400 font-black">· 오늘 실천 {todayCompletedCount}명</span>
-          </div>
-        </div>
-        <div className="w-full bg-slate-100 dark:!bg-[#070c18] border border-transparent dark:!border-[#1e2c44] h-2 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-r from-pink-500 to-rose-400 rounded-full transition-all duration-500"
-            style={{ width: `${assignPercent}%` }}
+        <div className="wg-actions">
+          <button type="button" className="wg-btn is-primary" onClick={() => onOpenRolesModal('daily')} title="오늘의 1인 1역 실천 여부(O, △, X)를 확인하고 점검합니다">
+            <ClipboardCheck className="w-3.5 h-3.5" />
+            <span>오늘 점검</span>
+          </button>
+          <WidgetMoreMenu
+            items={[
+              { key: 'auto', label: '자동 배정', icon: <Sparkles className="w-4 h-4" />, onClick: () => onAutoAssign(true) },
+              { key: 'eval', label: '기간 평가', icon: <Award className="w-4 h-4" />, onClick: () => onOpenRolesModal('eval') },
+              {
+                key: 'tv',
+                label: 'TV로 현황표 송출',
+                icon: <Monitor className="w-4 h-4" />,
+                hidden: !onOpenStudentDisplay,
+                onClick: () => onOpenStudentDisplay && onOpenStudentDisplay('roles'),
+              },
+              {
+                key: 'print',
+                label: 'A4 인쇄',
+                icon: <Printer className="w-4 h-4" />,
+                onClick: () => {
+                  onOpenRolesModal('print');
+                  onShowToast('🖨️ 1인 1역할표 및 평가표 A4 인쇄 화면으로 이동합니다.');
+                },
+              },
+              { key: 'roles', label: '역할 관리 · 배정', icon: <Settings className="w-4 h-4" />, onClick: () => onOpenRolesModal('roles') },
+            ]}
           />
         </div>
       </div>
 
-      {/* Progress Cards (오늘 실천 카드 추가) */}
-      <div className="grid grid-cols-4 gap-1.5 mb-3">
-        <div className="p-1.5 bg-blue-50/70 dark:!bg-[#0c1424] border border-blue-100 dark:!border-[#1e2c44] rounded-2xl text-center shadow-xs">
-          <div className="text-[10px] font-bold text-blue-600 dark:text-blue-400">총 학생</div>
-          <div className="text-sm font-black text-blue-900 dark:text-blue-100 tabular-nums">{totalStudents}명</div>
-        </div>
-        <div className="p-1.5 bg-indigo-50/70 dark:!bg-[#0c1424] border border-indigo-100 dark:!border-[#1e2c44] rounded-2xl text-center shadow-xs">
-          <div className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">배정 완료</div>
-          <div className="text-sm font-black text-indigo-900 dark:text-indigo-100 tabular-nums">{assignedCount}명</div>
-        </div>
-        <div className="p-1.5 bg-amber-50/70 dark:!bg-[#0c1424] border border-amber-100 dark:!border-[#1e2c44] rounded-2xl text-center shadow-xs">
-          <div className="text-[10px] font-bold text-amber-600 dark:text-amber-400">대기 명단</div>
-          <div className="text-sm font-black text-amber-900 dark:text-amber-100 tabular-nums">{unassignedCount}명</div>
-        </div>
-        <div className="p-1.5 bg-emerald-50/90 dark:!bg-[#0c1424] border-2 border-emerald-300 dark:!border-emerald-600/70 rounded-2xl text-center shadow-xs">
-          <div className="text-[10px] font-black text-emerald-700 dark:text-emerald-300">오늘 실천</div>
-          <div className="text-sm font-black text-emerald-950 dark:text-emerald-100 tabular-nums">{todayCompletedCount}명</div>
-        </div>
+      {/* 현황: 진행 막대 + 숫자 4개를 한 줄로 */}
+      <div className="wg-stats">
+        <div className="wg-stat"><span>학생</span><b>{totalStudents}</b></div>
+        <div className="wg-stat"><span>배정</span><b>{assignedCount}</b></div>
+        <div className={`wg-stat ${unassignedCount > 0 ? 'is-warn' : ''}`}><span>대기</span><b>{unassignedCount}</b></div>
+        <div className="wg-stat is-ok"><span>오늘 실천</span><b>{todayCompletedCount}</b></div>
       </div>
-
-      {/* Quick Action Bar: Smart Auto-Assign and Daily Evaluation (요구사항 6, 10) */}
-      <div className="grid grid-cols-2 gap-2 mb-3">
-        <button
-          type="button"
-          onClick={() => onAutoAssign(true)}
-          className="py-2.5 px-3 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white rounded-2xl text-xs font-black shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
-          title="성별 및 과거 역할 이력을 고려하여 남은 학생 또는 전체 학생에게 역할을 균형있게 자동 배정합니다"
-        >
-          <Sparkles className="w-4 h-4" />
-          <span>자동배정</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onOpenRolesModal('daily')}
-          className="py-2.5 px-3 bg-amber-50 hover:bg-amber-100 dark:!bg-[#0c1424] dark:hover:!bg-[#142036] text-amber-900 dark:!text-amber-300 border border-amber-300/80 dark:!border-[#1e2c44] rounded-2xl text-xs font-black transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-          title="오늘 요일별 1인 1역할 실천표를 열고 O/△/X를 평가합니다"
-        >
-          <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-          <span>📅 일일 실천 평가</span>
-        </button>
+      <div className="wg-progress" title={`배정 ${assignPercent}%`}>
+        <i style={{ width: `${assignPercent}%` }} />
       </div>
 
       {/* Role list summary: Boxed Name Shapes inside Role Container + Red-to-Blue Performance Bar (요구사항 9) */}
@@ -491,19 +408,6 @@ export const ClassRolesWidget: React.FC<ClassRolesWidgetProps> = ({
             </div>
           );
         })}
-      </div>
-
-      {/* Quick Action: 1인 1역할 점검 버튼 (요구사항 4-나) */}
-      <div className="mt-3">
-        <button
-          type="button"
-          onClick={() => onOpenRolesModal('daily')}
-          className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-gradient-to-r from-pink-500 via-rose-500 to-indigo-600 hover:from-pink-600 hover:to-indigo-700 text-white rounded-2xl text-xs font-black shadow-md hover:shadow-lg transition-all active:scale-98 cursor-pointer"
-          title="오늘의 1인 1역할 수행 여부를 확인하고 점검합니다"
-        >
-          <ClipboardCheck className="w-4 h-4" />
-          <span>📋 1인 1역할 점검</span>
-        </button>
       </div>
 
       {/* Modal / Popup: Performance Level Selection Dialog (격자모드 카드 갇힘 방지: createPortal로 전체 화면 최상단 레이어 송출) */}

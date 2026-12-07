@@ -18,7 +18,10 @@ import {
   Columns,
   Monitor,
   X,
+  History,
+  Grid3x3,
 } from 'lucide-react';
+import { WidgetMoreMenu } from './WidgetMoreMenu';
 import { Student, Team, SeatingLayoutType, PraiseItemConfig } from '../types';
 import confetti from 'canvas-confetti';
 import { playCelebrateSound } from '../utils/audio';
@@ -562,7 +565,7 @@ export const SeatingWidget: React.FC<SeatingWidgetProps> = ({
   };
 
   return (
-    <section className="w-full h-full p-4 sm:p-5 flex flex-col">
+    <section className="wg-shell w-full h-full p-4 sm:p-5 flex flex-col">
       {seatDrawStep &&
         createPortal(
           <Suspense fallback={null}>
@@ -570,237 +573,160 @@ export const SeatingWidget: React.FC<SeatingWidgetProps> = ({
           </Suspense>,
           document.body,
         )}
-      {/* Header & Action Ribbon */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-xs">
-            <Users className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="font-extrabold text-sm text-slate-900">자리 &amp; 모둠 관리</h2>
-            <span className="text-[11px] text-slate-500 font-medium">
-              총 {students.length}명 재실 · {seatingViewType === 'individual' ? `개인좌석 (${individualColumns}열 분단)` : `모둠좌석 (${activeTeams.length}개 모둠 · ${teamColumns}열)`}
-            </span>
-          </div>
+      {/* Header & Action Ribbon — v1.1.65: 공통 머리(제목 · 주요 버튼 · ⋯) + 한 줄 도구 */}
+      <div className="wg-head">
+        <div className="wg-ic" aria-hidden>
+          <Users className="w-4 h-4" />
         </div>
-
-        {/* Quick Seating Actions */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {/* 🪑 좌석 모드 토글: [개인좌석] vs [모둠좌석] */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
-            <button
-              onClick={() => handleSetSeatingViewType('individual')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer flex items-center gap-1 ${
-                seatingViewType === 'individual'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-              title="1열로 나란히 앉는 개인좌석 배치로 전환합니다"
-            >
-              <span>🪑 개인좌석</span>
-            </button>
-            <button
-              onClick={() => handleSetSeatingViewType('team')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer flex items-center gap-1 ${
-                seatingViewType === 'team'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-              title="협력 토의 모둠좌석 배치로 전환합니다"
-            >
-              <span>👥 모둠좌석</span>
-            </button>
-          </div>
-
-          {/* 🪑 개인좌석 모드일 때: 열 수 조절 버튼 (기본 3열, 2~6열 조절) */}
-          {seatingViewType === 'individual' ? (
-            <div className="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-xl border border-slate-200 text-xs font-bold text-slate-700">
-              <span className="text-[11px] text-indigo-600 mr-0.5">배열:</span>
-              <button
-                type="button"
-                onClick={() => handleSetIndividualColumns(individualColumns - 1)}
-                disabled={individualColumns <= 2}
-                className="w-5 h-5 rounded bg-white text-slate-800 hover:bg-slate-200 disabled:opacity-30 flex items-center justify-center font-black cursor-pointer shadow-2xs"
-                title="열 줄이기"
-              >
-                <Minus className="w-3 h-3" />
-              </button>
-              <span className="font-mono text-indigo-700 px-1 font-black">{individualColumns}열</span>
-              <button
-                type="button"
-                onClick={() => handleSetIndividualColumns(individualColumns + 1)}
-                disabled={individualColumns >= 6}
-                className="w-5 h-5 rounded bg-white text-slate-800 hover:bg-slate-200 disabled:opacity-30 flex items-center justify-center font-black cursor-pointer shadow-2xs"
-                title="열 늘리기"
-              >
-                <Plus className="w-3 h-3" />
-              </button>
-            </div>
-          ) : (
-            /* 👥 모둠좌석 모드일 때: 2열 / 3열 선택 & 모둠 인원 설정 */
-            <>
-              <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
-                <button
-                  onClick={() => handleSetTeamColumns(2)}
-                  className={`px-2 py-0.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 ${
-                    teamColumns === 2
-                      ? 'bg-white text-indigo-600 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                  title="화면에 모둠을 2열로 배치합니다 (1,2 / 3,4 / 5,6)"
-                >
-                  <Columns className="w-3 h-3" />
-                  <span>2열</span>
-                </button>
-                <button
-                  onClick={() => handleSetTeamColumns(3)}
-                  className={`px-2 py-0.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1 ${
-                    teamColumns === 3
-                      ? 'bg-white text-indigo-600 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                  title="화면에 모둠을 3열로 배치합니다 (1,2,3 / 4,5,6)"
-                >
-                  <Columns className="w-3 h-3" />
-                  <span>3열</span>
-                </button>
-              </div>
-
-              {/* 🪑 책상 배치 편집: 자유 이동 → 정렬 */}
-              <button
-                onClick={() => {
-                  setDeskEditing((v) => !v);
-                  onShowToast(deskEditing ? '✅ 책상 배치 편집을 마쳤습니다.' : '🪑 책상을 끌어 원하는 위치에 놓은 뒤 [정렬]을 누르세요.');
-                }}
-                className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 transition active:scale-95 cursor-pointer border ${
-                  deskEditing ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
-                }`}
-                title="모둠 안 책상 위치를 자유롭게 옮깁니다 (학급마다 다른 책상 배치)"
-              >
-                <span>🪑</span>
-                <span>{deskEditing ? '배치 완료' : '책상 배치'}</span>
-              </button>
-              {deskEditing && (
-                <>
-                  <button
-                    onClick={handleAlignDesks}
-                    className="px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 transition active:scale-95 cursor-pointer border bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200"
-                    title="자유롭게 놓은 책상을 일정한 간격으로 맞춥니다"
-                  >
-                    <span>📐</span>
-                    <span>정렬</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      resetDeskLayout();
-                      onShowToast('↺ 책상을 기본 배치(홀수 인원은 1·2·2)로 되돌렸습니다.');
-                    }}
-                    className="px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 transition active:scale-95 cursor-pointer border bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
-                    title="모든 모둠 책상을 기본 배치로 되돌립니다"
-                  >
-                    <span>↺</span>
-                    <span>기본 배치</span>
-                  </button>
-                </>
-              )}
-
-              {/* 모둠 인원 설정 버튼 */}
-              <button
-                onClick={() => setIsTeamConfigOpen(!isTeamConfigOpen)}
-                className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 transition active:scale-95 cursor-pointer border ${
-                  isTeamConfigOpen
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
-                }`}
-                title="위젯 내에서 모둠당 학생 수(4인, 5인, 6인 등)를 자유롭게 변경합니다"
-              >
-                <Settings2 className="w-3.5 h-3.5" />
-                <span>모둠 인원 설정</span>
-              </button>
-            </>
-          )}
-
-          {/* 🖥️ 보조 모니터 송출 버튼 */}
-          {onOpenDualMonitor && (
-            <button
-              onClick={onOpenDualMonitor}
-              className="px-2.5 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1 transition active:scale-95 cursor-pointer shadow-xs"
-              title="보조 모니터 또는 전자칠판 화면에 대형 좌석 배치도를 송출합니다"
-            >
-              <Monitor className="w-3.5 h-3.5" />
-              <span>대형 화면 송출</span>
-            </button>
-          )}
-
-          <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#0c1424] border border-slate-200 dark:border-[#1e2c44]" data-persp-toggle>
-            {(['teacher', 'student'] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => changePerspective(p)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
-                  perspective === p ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
-                }`}
-                title={p === 'teacher' ? '교탁에서 바라본 모습 (칠판이 아래)' : '학생 자리에서 바라본 모습 (칠판이 위)'}
-              >
-                <span>{p === 'teacher' ? '🧑‍🏫' : '🧒'}</span>
-                <span>{p === 'teacher' ? '교사 시점' : '학생 시점'}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* 🖨️ 교실 칠판 부착용 A4 가로 인쇄 버튼 */}
-          <button
-            onClick={handlePrintSeatingChart}
-            className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1 transition active:scale-95 cursor-pointer border border-slate-200 shadow-2xs"
-            title="교실 칠판 부착용 A4 가로 인쇄"
-          >
-            <Printer className="w-3.5 h-3.5 text-indigo-600" />
-            <span>배치도 인쇄</span>
-          </button>
-
-          <button
-            onClick={() => {
-              onShuffleStudents();
-              onShowToast('✨ 공정하게 학급 자리 배치가 무작위 재배치되었습니다.');
-            }}
-            className="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs flex items-center gap-1 transition active:scale-95 cursor-pointer"
-          >
-            <Shuffle className="w-3.5 h-3.5" />
-            <span>랜덤 섞기</span>
-          </button>
-
-          {/* 🎰 자리 뽑기 설정 (학생 명단 · 자리 모양 · 배치 방법 · 먼저 앉기 · 보기 방식) */}
+        <div className="wg-titles">
+          <h2 className="wg-title">자리·모둠 관리</h2>
+          <span className="wg-sub">
+            {students.length}명 · {seatingViewType === 'individual' ? `개인좌석 ${individualColumns}열` : `${activeTeams.length}모둠 · ${teamColumns}열`}
+          </span>
+        </div>
+        <div className="wg-actions">
           <button
             type="button"
             onClick={() => setSeatDrawStep('roster')}
-            className="px-2.5 py-1 rounded-xl text-white font-bold text-xs flex items-center gap-1 transition active:scale-95 cursor-pointer bg-gradient-to-r from-pink-500 to-violet-500 shadow-xs hover:brightness-110"
+            className="wg-btn is-primary"
             title="두근두근 자리 뽑기 설정 — 설정은 여기서, 학생 화면(보조창)에서는 뽑기만 해요"
             data-seatdraw-setup
           >
-            <span>🎰</span>
+            <Sparkles className="w-3.5 h-3.5" />
             <span>자리 뽑기</span>
+          </button>
+          <WidgetMoreMenu
+            items={[
+              {
+                key: 'desk',
+                label: deskEditing ? '책상 배치 마치기' : '책상 배치 편집',
+                icon: <Grid3x3 className="w-4 h-4" />,
+                active: deskEditing,
+                hidden: seatingViewType !== 'team',
+                onClick: () => {
+                  setDeskEditing((v) => !v);
+                  onShowToast(deskEditing ? '✅ 책상 배치 편집을 마쳤습니다.' : '🪑 책상을 끌어 원하는 위치에 놓은 뒤 [정렬]을 누르세요.');
+                },
+              },
+              {
+                key: 'teamcfg',
+                label: '모둠 인원 설정',
+                icon: <Settings2 className="w-4 h-4" />,
+                active: isTeamConfigOpen,
+                hidden: seatingViewType !== 'team',
+                onClick: () => setIsTeamConfigOpen(!isTeamConfigOpen),
+              },
+              { key: 'print', label: '배치도 인쇄', icon: <Printer className="w-4 h-4" />, onClick: handlePrintSeatingChart },
+              { key: 'history', label: '지난 자리 뽑기 기록', icon: <History className="w-4 h-4" />, onClick: () => setSeatDrawStep('history') },
+              { key: 'rank', label: '칭찬 랭킹', icon: <Trophy className="w-4 h-4" />, onClick: onOpenRankingModal },
+            ]}
+          />
+        </div>
+      </div>
+
+      <div className="wg-tools">
+        <div className="wg-seg" role="group" aria-label="좌석 형태">
+          <button type="button" className={seatingViewType === 'individual' ? 'is-on' : ''} onClick={() => handleSetSeatingViewType('individual')} title="1열로 나란히 앉는 개인좌석 배치">
+            개인
+          </button>
+          <button type="button" className={seatingViewType === 'team' ? 'is-on' : ''} onClick={() => handleSetSeatingViewType('team')} title="협력 토의 모둠좌석 배치">
+            모둠
+          </button>
+        </div>
+
+        {seatingViewType === 'individual' ? (
+          <div className="wg-seg is-step" role="group" aria-label="열 수">
+            <button type="button" onClick={() => handleSetIndividualColumns(individualColumns - 1)} disabled={individualColumns <= 2} title="열 줄이기" aria-label="열 줄이기">
+              <Minus className="w-3 h-3" />
+            </button>
+            <span className="wg-seg-val">{individualColumns}열</span>
+            <button type="button" onClick={() => handleSetIndividualColumns(individualColumns + 1)} disabled={individualColumns >= 6} title="열 늘리기" aria-label="열 늘리기">
+              <Plus className="w-3 h-3" />
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="wg-seg" role="group" aria-label="모둠 배열">
+              {([2, 3] as const).map((n) => (
+                <button key={n} type="button" className={teamColumns === n ? 'is-on' : ''} onClick={() => handleSetTeamColumns(n)} title={`화면에 모둠을 ${n}열로 배치`}>
+                  {n}열
+                </button>
+              ))}
+            </div>
+            <div className="wg-seg" role="group" aria-label="모둠 모양">
+              {(
+                [
+                  ['grid', '모둠형'],
+                  ['u_shape', 'ㄷ자'],
+                  ['round', '원탁'],
+                ] as const
+              ).map(([k, t]) => (
+                <button key={k} type="button" className={layout === k ? 'is-on' : ''} onClick={() => setLayout(k)}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <div className="wg-seg" role="group" aria-label="보는 방향 (교사 시점 / 학생 시점)" data-persp-toggle>
+          {(['teacher', 'student'] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              className={perspective === p ? 'is-on' : ''}
+              onClick={() => changePerspective(p)}
+              title={p === 'teacher' ? '교탁에서 바라본 모습 (칠판이 아래)' : '학생 자리에서 바라본 모습 (칠판이 위)'}
+            >
+              {p === 'teacher' ? '교사' : '학생'}
+            </button>
+          ))}
+        </div>
+
+        <span className="wg-tools-gap" />
+
+        <button
+          type="button"
+          className="wg-btn"
+          title="랜덤 섞기"
+          onClick={() => {
+            onShuffleStudents();
+            onShowToast('✨ 공정하게 학급 자리 배치가 무작위 재배치되었습니다.');
+          }}
+        >
+          <Shuffle className="w-3.5 h-3.5" />
+          <span>랜덤 섞기</span>
+        </button>
+        {onOpenDualMonitor && (
+          <button type="button" className="wg-btn" onClick={onOpenDualMonitor} title="보조 모니터 또는 전자칠판 화면에 대형 좌석 배치도를 송출합니다">
+            <Monitor className="w-3.5 h-3.5" />
+            <span>TV 송출</span>
+          </button>
+        )}
+      </div>
+
+      {deskEditing && seatingViewType === 'team' && (
+        <div className="wg-note">
+          <span>🪑 책상을 끌어 원하는 위치에 놓은 뒤 [정렬]을 누르세요.</span>
+          <span className="wg-tools-gap" />
+          <button type="button" className="wg-btn" onClick={handleAlignDesks}>
+            정렬
           </button>
           <button
             type="button"
-            onClick={() => setSeatDrawStep('history')}
-            className="px-2.5 py-1 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 font-bold text-xs flex items-center gap-1 transition active:scale-95 cursor-pointer"
-            title="지난 자리 뽑기 기록 — 누르면 그때의 자리 배치표를 보고 인쇄해요"
-            data-seatdraw-history
+            className="wg-btn"
+            onClick={() => {
+              resetDeskLayout();
+              onShowToast('↺ 책상을 기본 배치(홀수 인원은 1·2·2)로 되돌렸습니다.');
+            }}
           >
-            <span>🕘</span>
-            <span>지난 기록</span>
+            기본 배치
           </button>
-
-          <button
-            onClick={onOpenRankingModal}
-            className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs flex items-center gap-1 transition active:scale-95 cursor-pointer"
-          >
-            <Trophy className="w-3.5 h-3.5 text-amber-600" />
-            <span>칭찬 랭킹</span>
+          <button type="button" className="wg-btn is-primary" onClick={() => setDeskEditing(false)}>
+            배치 완료
           </button>
         </div>
-      </div>
+      )}
 
       {/* ⚙️ 모둠 수 및 모둠별 인원 직접 배정 패널 */}
       {isTeamConfigOpen && (
@@ -1002,67 +928,9 @@ export const SeatingWidget: React.FC<SeatingWidgetProps> = ({
         </div>
       )}
 
-      {/* Seating Layout Type Switcher Pills */}
-      <div className="no-print my-3 flex items-center justify-between gap-2 flex-wrap">
-        {seatingViewType === 'individual' ? (
-          <div className="inline-flex p-1 bg-slate-100 rounded-xl items-center gap-1.5 px-3 py-1">
-            <span className="text-xs font-black text-indigo-700 flex items-center gap-1">
-              <span>🪑 1열 개인좌석 모드</span>
-            </span>
-            <span className="text-[11px] text-slate-500">
-              (기본 3열 분단 배치 · 한 열에 4~5명 착석)
-            </span>
-          </div>
-        ) : (
-          <div className="inline-flex p-1 bg-slate-100 rounded-xl">
-            <button
-              onClick={() => setLayout('grid')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                layout === 'grid'
-                  ? 'bg-white text-indigo-600 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              👥 모둠형 ({activeTeams.length}개 모둠 · {teamColumns}열)
-            </button>
-            <button
-              onClick={() => setLayout('u_shape')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                layout === 'u_shape'
-                  ? 'bg-white text-indigo-600 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              🔄 ㄷ자 토의형
-            </button>
-            <button
-              onClick={() => setLayout('round')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                layout === 'round'
-                  ? 'bg-white text-indigo-600 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              ⭕ 원탁 토론형
-            </button>
-          </div>
-        )}
-
-        <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
-          {seatingViewType === 'team' && (
-            <span className="hidden sm:inline text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full font-bold">
-              💡 모둠 헤더를 드래그하여 서로 위치 변경 가능
-            </span>
-          )}
-          {selectedStudentForSwap ? (
-            <span className="text-indigo-600 font-bold animate-pulse">
-              자리 교체할 학생을 선택하세요 (취소: 재클릭)
-            </span>
-          ) : (
-            <span>학생 클릭: 자리 교체 / 상세</span>
-          )}
-        </div>
-      </div>
+      {selectedStudentForSwap && (
+        <div className="wg-note is-accent no-print">자리 교체할 학생을 선택하세요 (취소: 다시 누르기)</div>
+      )}
 
       {/* ========================================================================= */}
       {/* 🖨️ A4 가로 인쇄 및 메인 좌석 배치도 영역                                   */}

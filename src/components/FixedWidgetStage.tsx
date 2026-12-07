@@ -9,7 +9,37 @@
  *  - 사용 중인 위젯의 캔디바는 색이 바뀌고 테두리가 반짝여요
  */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ChevronsLeft, ChevronsRight, Maximize2, Minimize2 } from 'lucide-react';
+import {
+  ChevronsLeft,
+  ChevronsRight,
+  Maximize2,
+  Minimize2,
+  Eye,
+  CalendarDays,
+  Timer,
+  ListOrdered,
+  Volume2,
+  Dices,
+  Utensils,
+  Armchair,
+  ClipboardCheck,
+  Users,
+  NotebookPen,
+  CalendarRange,
+  Pin,
+  Target,
+  PlayCircle,
+  Link2,
+  School,
+  BookOpen,
+  StickyNote,
+  Lightbulb,
+  Mail,
+  Image as ImageIcon,
+  FileText,
+  ClipboardList,
+  Clock,
+} from 'lucide-react';
 import type { PopRect } from '../utils/widgetPopup';
 
 export const FIXED_LAYOUT_KEY = 'class_fixed_layout_v1';
@@ -17,6 +47,45 @@ export const FIXED_MAGNET_EVENT = 'classin:fixed-magnet';
 
 type FRect = { x: number; y: number; w: number; h: number }; // 오른쪽 영역 대비 비율(0~1)
 type FixedLayout = { open: Record<string, FRect>; z: string[]; full: string | null };
+
+// v1.1.65: 왼쪽 목록 — 같은 모양의 선 아이콘 + 수업 / 학생 / 기록 묶음
+const RAIL_ICON: Record<string, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
+  timetable: CalendarDays,
+  'subject-timetable': CalendarDays,
+  timer: Timer,
+  clock: Clock,
+  seqtimer: ListOrdered,
+  noise: Volume2,
+  picker: Dices,
+  meal: Utensils,
+  seating: Armchair,
+  attendance: ClipboardCheck,
+  roles: Users,
+  'subject-roster': Users,
+  homework: ClipboardList,
+  observation: NotebookPen,
+  'subject-journal': NotebookPen,
+  calendar: CalendarRange,
+  agenda: Pin,
+  dday: Target,
+  youtube: PlayCircle,
+  bookmarks: Link2,
+  schoolInfo: School,
+  quote: BookOpen,
+  postit: StickyNote,
+  ideanote: Lightbulb,
+  messenger: Mail,
+  photo: ImageIcon,
+  drafting: FileText,
+};
+const RAIL_GROUP: Record<string, string> = {
+  timetable: '수업', 'subject-timetable': '수업', timer: '수업', clock: '수업', seqtimer: '수업', noise: '수업', picker: '수업', youtube: '수업', meal: '수업',
+  seating: '학생', attendance: '학생', roles: '학생', homework: '학생', 'subject-roster': '학생',
+  observation: '기록', 'subject-journal': '기록', agenda: '기록', ideanote: '기록', postit: '기록', quote: '기록', messenger: '기록', calendar: '기록', dday: '기록', drafting: '기록',
+};
+const GROUP_ORDER = ['수업', '학생', '기록', '기타'];
+const baseId = (id: string) => (id.startsWith('postit-') || id.startsWith('memo-') ? 'postit' : id);
+const groupOf = (id: string) => RAIL_GROUP[baseId(id)] || '기타';
 
 const EMPTY: FixedLayout = { open: {}, z: [], full: null };
 const GAP = 12; // 위젯 사이 간격(px)
@@ -280,13 +349,25 @@ export const FixedWidgetStage: React.FC<Props> = ({
   }, [layout, ids]);
 
   const activeSet = new Set(shownIds);
+  const railGroups = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const id of ids) {
+      const g = groupOf(id);
+      if (!m.has(g)) m.set(g, []);
+      m.get(g)!.push(id);
+    }
+    return GROUP_ORDER.filter((g) => m.has(g)).map((g) => [g, m.get(g)!] as [string, string[]]);
+  }, [ids]);
   const { W, H } = size;
 
   return (
     <div className="cl-fixed" data-fixed-area data-popup-region>
       {/* 🍬 왼쪽 캔디바 */}
       <nav className="cl-fx-rail" aria-label="위젯 목록" data-fx-rail style={{ ['--fx-n' as any]: Math.max(1, ids.length) }}>
-        {ids.map((id) => {
+        {railGroups.map(([g, gIds]) => (
+          <React.Fragment key={g}>
+            {railGroups.length > 1 && <span className="cl-fx-group">{g}</span>}
+        {gIds.map((id) => {
           const on = activeSet.has(id);
           const isFull = layout.full === id;
           return (
@@ -307,7 +388,10 @@ export const FixedWidgetStage: React.FC<Props> = ({
               }}
             >
               <span className="cl-fx-bar-label">
-                <i aria-hidden>{getEmoji(id)}</i>
+                {(() => {
+                  const Ic = RAIL_ICON[baseId(id)];
+                  return Ic ? <Ic className="cl-fx-ic" strokeWidth={2} /> : <i aria-hidden>{getEmoji(id)}</i>;
+                })()}
                 <b>{getTitle(id)}</b>
               </span>
               <span className="cl-fx-bar-tools">
@@ -338,10 +422,12 @@ export const FixedWidgetStage: React.FC<Props> = ({
                   {isFull ? <Minimize2 className="w-3.5 h-3.5" strokeWidth={2.4} /> : <Maximize2 className="w-3.5 h-3.5" strokeWidth={2.4} />}
                 </button>
               </span>
-              {on && <span className="cl-fx-spark" aria-hidden />}
+              {on && <Eye className="cl-fx-eye" strokeWidth={2.2} aria-label="화면에 펼침" />}
             </div>
           );
         })}
+          </React.Fragment>
+        ))}
         {ids.length === 0 && <p className="cl-fx-empty">켜 둔 위젯이 없어요</p>}
       </nav>
 
