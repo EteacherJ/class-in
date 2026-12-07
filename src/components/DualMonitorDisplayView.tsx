@@ -6180,6 +6180,10 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                   <div className="dm-morning-date">
                     {now.getMonth() + 1}월 {now.getDate()}일 <span>{dayName}요일</span>
                   </div>
+                  {/* 🎧 아침 배경음악 — v1.1.67: 날짜 아래 작게 (맨 아래 자리를 전달사항에 내줘요) */}
+                  <div className="dm-mhero-bgm" data-dm-morning-bgm>
+                    <CleanBgmPlayer compact storeKey="class_morning_bgm" defaultTracks={[]} label="아침 음악" isLightMode={activeThemeStyle.isLight} isActiveTab={syncState.activeTab === 'morning'} />
+                  </div>
                 </div>
                 <div className={`dm-morning-clock ${cuteFontClass}`} data-dm-morning-clock>
                   {currentTime.hours}:{currentTime.minutes}
@@ -6443,10 +6447,6 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                 {(bday.today.length > 0 || bday.weekend.length > 0) && (
                   <div className="dm-mbday">🎂 생일 축하해요! {[...bday.today, ...bday.weekend].map((k) => k.name).join(' · ')}</div>
                 )}
-              </div>
-              {/* 🎧 아침 배경음악 (유튜브 · 내 MP3) */}
-              <div className="mt-3">
-                <CleanBgmPlayer compact storeKey="class_morning_bgm" defaultTracks={[]} label="아침 음악" isLightMode={activeThemeStyle.isLight} isActiveTab={syncState.activeTab === 'morning'} />
               </div>
             </div></AutoFitStage>
           );

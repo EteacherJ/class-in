@@ -6662,3 +6662,18 @@ html[data-ui-skin="cyber-glossy"], html.dark { --wg-accent: #38BDF8; --wg-accent
 @container (max-width: 420px) {
   .wg-head .wg-badge { display: none; }
 }
+
+/* 🎧 v1.1.67 아침 화면: 음악 플레이어를 날짜 아래로 작게 · 전달사항 고치기 칸이 잘리지 않게 */
+.dm-mhero-bgm { margin-top: 6px; max-width: 460px; }
+.dm-mhero-bgm .clean-mini-player { max-width: 100%; margin: 0; padding-top: 3px; padding-bottom: 3px; }
+.dm-mhero-bgm .clean-mini-player > span:first-child { width: 26px; height: 26px; }
+.dm-mhero-bgm .clean-mini-player button.w-8 { width: 26px; height: 26px; }
+.dm-morning .dm-mnotice { display: flex; flex-direction: column; }
+.dm-morning .dm-mnotice .dm-medit { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.dm-morning .dm-mnotice .dm-medit textarea { flex: 1 1 auto; min-height: 56px; height: auto; resize: none; }
+.dm-morning .dm-mnotice .dm-medit-row { flex: none; margin-top: 6px; }
+/* 플레이어가 빠진 만큼 전달사항 칸을 더 키워요 */
+.dm-autofit-inner.is-fill .dm-mnotice { flex: 2.2 1 0 !important; }
+.dm-morning .dm-mcard.dm-mnotice { min-height: 160px; }
+.dm-morning .dm-mnotice > h3 { margin-bottom: 4px; }
+.dm-morning .dm-mnotice .dm-fit { min-height: 48px; }
