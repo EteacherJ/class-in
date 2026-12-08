@@ -6716,3 +6716,22 @@ html[data-ui-skin="cyber-glossy"], html.dark { --wg-accent: #38BDF8; --wg-accent
 /* 시계가 커진 만큼 음악 플레이어는 꼭 필요한 단추만 */
 .dm-mhero-bgm input[type="range"] { display: none !important; }
 .dm-mhero-bgm .clean-mini-player { gap: 4px; }
+
+/* 🕗 v1.1.69 아침 화면 시계: 숫자 칸에 불이 들어오는 LED 디지털 시계 */
+.dm-morning .dm-mhero-clock .dm-morning-clock.is-seg { display: block; font-size: 0; line-height: 0; }
+.seg-clock { display: block; height: 118px; width: auto; overflow: visible; color: #4338ca; }
+.seg-clock .seg-on { fill: currentColor; filter: drop-shadow(0 0 2px rgba(99, 102, 241, .55)) drop-shadow(0 0 7px rgba(99, 102, 241, .35)); }
+.seg-clock .seg-off { fill: currentColor; opacity: .09; }
+.seg-clock .seg-sec .seg-on { opacity: .85; }
+.dark .seg-clock { color: #c7d2fe; }
+.dark .seg-clock .seg-off { opacity: .1; }
+/* 1교시 5분 전: 불빛이 네온으로 바뀌어 반짝 */
+.dm-mhero-clock.is-neon .seg-clock { color: #ff2fb3; animation: dmNeonHue 6s linear infinite; }
+.dm-mhero-clock.is-neon .seg-clock .seg-on { animation: dmSegGlow 1.6s ease-in-out infinite; }
+.dm-mhero-clock.is-neon .seg-clock .seg-off { opacity: .1; }
+@keyframes dmSegGlow {
+  0%, 100% { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px currentColor) drop-shadow(0 0 16px currentColor); opacity: 1; }
+  50% { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor); opacity: .8; }
+}
+.dm-mhero-clock.is-neon .dm-morning-clock.is-seg { animation: none; text-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .dm-mhero-clock.is-neon .seg-clock, .dm-mhero-clock.is-neon .seg-clock .seg-on { animation: none; } }

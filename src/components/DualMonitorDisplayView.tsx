@@ -92,6 +92,7 @@ import ScoreBoard from './games/ScoreBoard';
 import { DISPLAY_TABS, getBellSchedule, phaseNow, setAutoSwitch, setTabLayout, setTouchMode, useDisplayPrefs, weekKey, type DisplayTabId } from '../utils/displayTabs';
 import AutoFitStage from './AutoFitStage';
 import { FitBox } from './FitBox';
+import { SevenSegClock } from './SevenSegClock';
 import { playPickSfx } from '../utils/pickSounds';
 import PickerModes, { PICK_METHODS, type PickItem, type PickMethod, type PickDoneKind } from './picker/PickerModes';
 import SequenceTimer from './SequenceTimer';
@@ -6193,9 +6194,8 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                   const left = Math.ceil(period1Info.diffSec / 60);
                   return (
                     <div className={`dm-mhero-clock ${neon ? 'is-neon' : ''}`} data-dm-morning-clock-wrap>
-                      <div className={`dm-morning-clock ${cuteFontClass}`} data-dm-morning-clock>
-                        {currentTime.hours}:{currentTime.minutes}
-                        <small>:{String(currentTime.timeWithSeconds || '').slice(-2)}</small>
+                      <div className="dm-morning-clock is-seg" data-dm-morning-clock>
+                        <SevenSegClock hours={currentTime.hours} minutes={currentTime.minutes} seconds={String(currentTime.timeWithSeconds || '').slice(-2)} />
                       </div>
                       {neon && (
                         <div className="dm-mclock-note" data-dm-p1-soon>
