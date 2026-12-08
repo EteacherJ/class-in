@@ -6735,3 +6735,13 @@ html[data-ui-skin="cyber-glossy"], html.dark { --wg-accent: #38BDF8; --wg-accent
 }
 .dm-mhero-clock.is-neon .dm-morning-clock.is-seg { animation: none; text-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .dm-mhero-clock.is-neon .seg-clock, .dm-mhero-clock.is-neon .seg-clock .seg-on { animation: none; } }
+
+/* 🟠 v1.1.70 1교시 5분 전 네온은 주황색 계열로 (색이 주황 ↔ 호박색 사이에서만 바뀌어요) */
+.dm-mhero-clock.is-neon .seg-clock { color: #ff7a00; filter: none; animation: dmNeonOrange 2.4s ease-in-out infinite; }
+.dm-mhero-clock.is-neon .seg-clock .seg-on { animation: dmSegGlowOrange 1.6s ease-in-out infinite; }
+.dm-mhero-clock.is-neon .dm-mclock-note { color: #ea580c; filter: none; text-shadow: 0 0 6px rgba(255, 122, 0, .45); animation: dmNeonOrange 2.4s ease-in-out infinite; }
+@keyframes dmNeonOrange { 0%, 100% { color: #ff6a00; } 50% { color: #ffa41b; } }
+@keyframes dmSegGlowOrange {
+  0%, 100% { filter: drop-shadow(0 0 2px #fff3e0) drop-shadow(0 0 6px #ff8a1f) drop-shadow(0 0 16px rgba(255, 106, 0, .85)); opacity: 1; }
+  50% { filter: drop-shadow(0 0 1px #fff3e0) drop-shadow(0 0 3px #ff8a1f) drop-shadow(0 0 8px rgba(255, 106, 0, .6)); opacity: .82; }
+}
