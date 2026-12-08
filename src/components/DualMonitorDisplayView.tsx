@@ -6171,7 +6171,8 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
           return (
             <AutoFitStage base={1180} maxStretch={3} fillHeight data-testid="fit-morning"><div className="dm-morning w-full animate-fade-in" data-dm-morning>
               {/* 1행: 날짜 · 시계(초) · 날씨 · 미세먼지 */}
-              <div className="dm-morning-hero">
+              <div className="dm-morning-hero is-centered-clock">
+                <div className="dm-mhero-left">
                 <div className="dm-morning-lumi">
                   <MochiBody face="happy" tint={mochiTint} glow="low" className="w-full h-full" />
                 </div>
@@ -6185,10 +6186,25 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                     <CleanBgmPlayer compact storeKey="class_morning_bgm" defaultTracks={[]} label="아침 음악" isLightMode={activeThemeStyle.isLight} isActiveTab={syncState.activeTab === 'morning'} />
                   </div>
                 </div>
-                <div className={`dm-morning-clock ${cuteFontClass}`} data-dm-morning-clock>
-                  {currentTime.hours}:{currentTime.minutes}
-                  <small>:{String(currentTime.timeWithSeconds || '').slice(-2)}</small>
                 </div>
+                {/* ⏰ v1.1.68: 배경 없이 크게 · 가운데 · 1교시 5분 전에는 네온으로 반짝 */}
+                {(() => {
+                  const neon = period1Info.diffSec > 0 && period1Info.diffSec <= 300;
+                  const left = Math.ceil(period1Info.diffSec / 60);
+                  return (
+                    <div className={`dm-mhero-clock ${neon ? 'is-neon' : ''}`} data-dm-morning-clock-wrap>
+                      <div className={`dm-morning-clock ${cuteFontClass}`} data-dm-morning-clock>
+                        {currentTime.hours}:{currentTime.minutes}
+                        <small>:{String(currentTime.timeWithSeconds || '').slice(-2)}</small>
+                      </div>
+                      {neon && (
+                        <div className="dm-mclock-note" data-dm-p1-soon>
+                          ⏰ 1교시 {period1Info.subject} {left <= 1 ? '곧 시작해요!' : `${left}분 전`}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
                 {weather && (
                   <div className="dm-morning-weather">
                     <div className="dm-mw-top">
@@ -6327,7 +6343,8 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                         })}
                     </div>
                   ) : homeworkEdit !== null ? (
-                    <div className="dm-medit">
+                    <div className="dm-medit is-pop" data-dm-homework-pop>
+                      <div className="dm-medit-pop-title">📮 과제물 제출하세요 · 고치기</div>
                       <input
                         className="dm-hw-title-input"
                         value={homeworkEdit.title}

@@ -6677,3 +6677,42 @@ html[data-ui-skin="cyber-glossy"], html.dark { --wg-accent: #38BDF8; --wg-accent
 .dm-morning .dm-mcard.dm-mnotice { min-height: 160px; }
 .dm-morning .dm-mnotice > h3 { margin-bottom: 4px; }
 .dm-morning .dm-mnotice .dm-fit { min-height: 48px; }
+
+/* ⏰ v1.1.68 아침 화면: 시계를 배경 없이 크게, 가운데로 · 1교시 5분 전 네온 */
+.dm-morning .dm-morning-hero.is-centered-clock { display: grid !important; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
+.dm-mhero-left { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.dm-morning-hero.is-centered-clock > .dm-morning-weather { justify-self: end; }
+.dm-mhero-clock { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 12px; }
+.dm-morning .dm-mhero-clock .dm-morning-clock { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important;
+  font-size: 96px; line-height: 1; letter-spacing: -0.02em; color: #4338ca; }
+.dm-morning .dm-mhero-clock .dm-morning-clock small { font-size: .38em; }
+.dm-mclock-note { margin-top: 6px; font-size: 17px; font-weight: 900; color: #db2777; white-space: nowrap; }
+.dm-mhero-bgm { max-width: 380px; }
+/* 네온: 색이 바뀌며 반짝반짝 */
+.dm-mhero-clock.is-neon .dm-morning-clock { color: #ff2fb3; animation: dmNeonPulse 1.6s ease-in-out infinite, dmNeonHue 6s linear infinite; }
+.dm-mhero-clock.is-neon .dm-morning-clock small { color: inherit; }
+.dm-mhero-clock.is-neon .dm-mclock-note { color: #ff2fb3; text-shadow: 0 0 6px rgba(255,47,179,.55); animation: dmNeonHue 6s linear infinite; }
+@keyframes dmNeonPulse {
+  0%, 100% { text-shadow: 0 0 4px #fff, 0 0 10px #ff5fd2, 0 0 22px #ff2fb3, 0 0 42px #ff2fb3, 0 0 70px rgba(255,47,179,.6); opacity: 1; }
+  50% { text-shadow: 0 0 2px #fff, 0 0 6px #ff5fd2, 0 0 12px #ff2fb3, 0 0 20px rgba(255,47,179,.5); opacity: .82; }
+}
+@keyframes dmNeonHue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dm-mhero-clock.is-neon .dm-morning-clock, .dm-mhero-clock.is-neon .dm-mclock-note { animation: none; } }
+
+/* ✏️ 고치기(과제물 · 전달사항 · 아침활동) 중에는 입력 칸이 카드 안에 들어오고 [저장]이 늘 보이게 */
+.dm-morning .dm-mcard .dm-fit.is-editing { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.dm-morning .dm-mcard .dm-fit.is-editing > .dm-fit-inner { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; font-size: 15px !important; overflow: hidden; }
+.dm-morning .dm-mcard .dm-fit.is-editing .dm-medit { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.dm-morning .dm-mcard .dm-fit.is-editing .dm-medit input { flex: none; }
+.dm-morning .dm-mcard .dm-fit.is-editing .dm-medit textarea { flex: 1 1 auto; min-height: 34px; height: auto; resize: none; }
+.dm-morning .dm-mcard .dm-fit.is-editing .dm-medit-row { flex: none; margin-top: 0; }
+/* 과제물 고치기: 칸이 작아서 가운데 팝업으로 크게 띄워요 (저장 단추가 늘 보여요) */
+.dm-medit.is-pop { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 60; width: min(620px, 80%); padding: 18px 20px; border-radius: 22px;
+  background: #fff; border: 2px solid #c4b5fd; box-shadow: 0 0 0 100vmax rgba(15, 23, 42, .35), 0 20px 50px rgba(15, 23, 42, .25); font-size: 15px; display: flex; flex-direction: column; gap: 8px; }
+.dm-medit.is-pop textarea { min-height: 110px; resize: vertical; }
+.dm-medit-pop-title { font-size: 17px; font-weight: 900; color: #6d28d9; }
+.dark .dm-medit.is-pop { background: #0f172a; border-color: rgba(167,139,250,.4); }
+.dm-fit.is-editing:has(.dm-medit.is-pop) > .dm-fit-inner { overflow: visible !important; }
+/* 시계가 커진 만큼 음악 플레이어는 꼭 필요한 단추만 */
+.dm-mhero-bgm input[type="range"] { display: none !important; }
+.dm-mhero-bgm .clean-mini-player { gap: 4px; }
