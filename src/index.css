@@ -6745,3 +6745,52 @@ html[data-ui-skin="cyber-glossy"], html.dark { --wg-accent: #38BDF8; --wg-accent
   0%, 100% { filter: drop-shadow(0 0 2px #fff3e0) drop-shadow(0 0 6px #ff8a1f) drop-shadow(0 0 16px rgba(255, 106, 0, .85)); opacity: 1; }
   50% { filter: drop-shadow(0 0 1px #fff3e0) drop-shadow(0 0 3px #ff8a1f) drop-shadow(0 0 8px rgba(255, 106, 0, .6)); opacity: .82; }
 }
+
+/* ⏱️ v1.1.71 판서 모드 루미 타이머 팝업 */
+.lumi-timer { position: fixed; z-index: 9000; width: 300px; padding: 10px 14px 14px; border-radius: 26px; background: rgba(255, 255, 255, .96);
+  border: 2px solid #e0dbff; box-shadow: 0 18px 44px rgba(49, 46, 129, .22), 0 3px 10px rgba(49, 46, 129, .1); color: #1e1b4b; user-select: none;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; font-family: inherit; touch-action: none; }
+.lumi-timer .lt-head { width: 100%; display: flex; align-items: center; gap: 4px; cursor: grab; padding: 2px 0 4px; }
+.lumi-timer .lt-head:active { cursor: grabbing; }
+.lumi-timer .lt-title { flex: 1; font-size: 13px; font-weight: 900; color: #5b44f2; }
+.lumi-timer .lt-ic { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; color: #64748b; cursor: pointer; }
+.lumi-timer .lt-ic:hover { background: #f1efff; color: #4338ca; }
+.lumi-timer .lt-bubble { position: relative; max-width: 100%; padding: 7px 14px; border-radius: 16px; background: #f1efff; color: #4338ca; font-size: 14px; font-weight: 900; text-align: center; }
+.lumi-timer .lt-bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 7px solid transparent; border-top-color: #f1efff; border-bottom: 0; }
+.lumi-timer .lt-stage { position: relative; width: 172px; height: 172px; margin-top: 2px; }
+.lumi-timer .lt-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lumi-timer .lt-ring-bg { fill: none; stroke: #ede9fe; stroke-width: 12; }
+.lumi-timer .lt-ring-fg { fill: none; stroke: #6d5df6; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset .25s linear, stroke .3s; }
+.lumi-timer .lt-lumi { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; transform: translate(-50%, -50%); }
+.lumi-timer .lt-lumi.is-bob { animation: ltBob 2.2s ease-in-out infinite; }
+.lumi-timer .lt-lumi.is-jump { animation: ltJump .7s ease-in-out infinite; }
+@keyframes ltBob { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -56%); } }
+@keyframes ltJump { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 40% { transform: translate(-50%, -66%) scale(1.04, .96); } }
+.lumi-timer .lt-time { font-size: 44px; font-weight: 900; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: #312e81; }
+.lumi-timer .lt-adjust { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.lumi-timer .lt-adjust button { height: 28px; padding: 0 9px; border-radius: 10px; font-size: 12px; font-weight: 900; color: #4338ca; background: #f5f3ff; border: 1px solid #e0dbff; cursor: pointer; }
+.lumi-timer .lt-adjust button.is-on { background: #5b44f2; color: #fff; border-color: #5b44f2; }
+.lumi-timer .lt-adjust button:disabled { opacity: .35; cursor: not-allowed; }
+.lumi-timer .lt-actions { display: flex; gap: 8px; width: 100%; margin-top: 2px; }
+.lumi-timer .lt-reset { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: #f1f5f9; color: #475569; cursor: pointer; flex: none; }
+.lumi-timer .lt-go { flex: 1; height: 42px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 900; color: #fff;
+  background: linear-gradient(135deg, #6d5df6, #5b44f2); box-shadow: 0 6px 16px rgba(91, 68, 242, .3); cursor: pointer; }
+.lumi-timer .lt-go:active, .lumi-timer .lt-reset:active { transform: scale(.97); }
+/* 1분 남음: 주황 · 끝: 분홍으로 반짝 */
+.lumi-timer.is-urgent { border-color: #fed7aa; }
+.lumi-timer.is-urgent .lt-ring-fg { stroke: #ff7a00; }
+.lumi-timer.is-urgent .lt-time { color: #ea580c; animation: ltPulse 1s ease-in-out infinite; }
+.lumi-timer.is-urgent .lt-bubble { background: #fff1e6; color: #c2410c; }
+.lumi-timer.is-urgent .lt-bubble::after { border-top-color: #fff1e6; }
+.lumi-timer.is-done { border-color: #fbcfe8; animation: ltDone 1s ease-in-out infinite; }
+.lumi-timer.is-done .lt-time { color: #db2777; }
+.lumi-timer.is-done .lt-bubble { background: #fdf2f8; color: #be185d; }
+.lumi-timer.is-done .lt-bubble::after { border-top-color: #fdf2f8; }
+@keyframes ltPulse { 50% { opacity: .55; } }
+@keyframes ltDone { 50% { box-shadow: 0 0 0 6px rgba(236, 72, 153, .25), 0 18px 44px rgba(49, 46, 129, .22); } }
+/* 작게 접은 모양 */
+.lumi-timer.is-mini { width: auto; flex-direction: row; gap: 6px; padding: 6px 8px 6px 6px; border-radius: 999px; cursor: grab; }
+.lumi-timer .lt-mini-face { width: 34px; height: 34px; flex: none; }
+.lumi-timer .lt-mini-time { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; color: #312e81; padding: 0 2px; }
+.lumi-timer.is-mini.is-urgent .lt-mini-time { color: #ea580c; }
+@media (prefers-reduced-motion: reduce) { .lumi-timer *, .lumi-timer { animation: none !important; } }

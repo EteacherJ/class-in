@@ -1,6 +1,6 @@
 {
   "name": "class-in",
-  "version": "1.1.70",
+  "version": "1.1.71",
   "description": "Class in - 스마트 학급 대시보드",
   "author": "Smart Classroom OS",
   "main": "electron/main.js",

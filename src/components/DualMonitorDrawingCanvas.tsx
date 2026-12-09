@@ -40,7 +40,9 @@ import {
   Gauge,
   TriangleRight,
   Triangle,
+  Timer as TimerIcon,
 } from 'lucide-react';
+import { LumiTimerPopup } from './LumiTimerPopup';
 import { AngleOverlay, shapePolygon, isPolyKind, SHAPE_MENU, ShapeIcon, CM, type ShapePoly } from './drawing/AngleOverlay';
 const Solid3DStage = React.lazy(() => import('./drawing/Solid3DStage'));
 import { CompassView, SetSquareView, setSquareEdges, type Compass, type SetSquare } from './WbInstruments';
@@ -489,6 +491,8 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
 
   // 🖋️ 굿노트 스타일 획 안정화 & 가변 폭 스트로크 버퍼
   const strokePointsRef = useRef<StrokePoint[]>([]);
+  // ⏱️ v1.1.71 루미 타이머 팝업
+  const [lumiTimerOpen, setLumiTimerOpen] = useState(false);
   // ⚡ 한 획을 조각조각 이어 그리기 (매번 처음부터 다시 그리지 않아요)
   const lastMidRef = useRef<{ x: number; y: number } | null>(null);
   // 🖍️ 형광펜: 시작할 때의 판 복사본 · 바뀐 영역 · 한 프레임에 한 번만 합성
@@ -4948,6 +4952,16 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
               >
                 <Camera className="w-3.5 h-3.5" />
               </button>
+              <button
+                type="button"
+                onClick={() => setLumiTimerOpen((v) => !v)}
+                className={`px-3 py-1.5 rounded-full text-xs font-black transition flex items-center gap-1 cursor-pointer shrink-0 ${lumiTimerOpen ? 'bg-[#5B44F2] text-white shadow-md' : 'text-slate-300'}`}
+                title="루미 타이머 - 판서 위에 작은 타이머 창을 띄워요"
+                data-tip="루미 타이머"
+                data-wb-timer
+              >
+                <TimerIcon className="w-3.5 h-3.5" />
+              </button>
 
               {/* 10) 구분선 */}
               <div className="h-4 w-[1px] bg-slate-700/80 mx-0.5 shrink-0" />
@@ -5068,6 +5082,7 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
         </div>
 
       </div>
+      {lumiTimerOpen && <LumiTimerPopup onClose={() => setLumiTimerOpen(false)} />}
     </div>
   );
 };
