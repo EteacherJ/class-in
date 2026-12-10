@@ -6794,3 +6794,19 @@ html[data-ui-skin="cyber-glossy"], html.dark { --wg-accent: #38BDF8; --wg-accent
 .lumi-timer .lt-mini-time { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; color: #312e81; padding: 0 2px; }
 .lumi-timer.is-mini.is-urgent .lt-mini-time { color: #ea580c; }
 @media (prefers-reduced-motion: reduce) { .lumi-timer *, .lumi-timer { animation: none !important; } }
+
+/* ⏱️ v1.1.72 보조화면 미니 타이머 (다른 탭에서 흐르는 타이머) */
+.dm-tdock { position: fixed; right: 18px; bottom: 44px; z-index: 8500; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.dm-tdock-item { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, .95); border: 2px solid #ddd6fe; box-shadow: 0 10px 28px rgba(49, 46, 129, .2); color: #312e81; animation: dmTdockIn .25s ease-out both; }
+.dm-tdock-item:hover { transform: translateY(-1px); border-color: #a78bfa; }
+.dm-tdock-ic { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; font-size: 19px; background: #f1efff; }
+.dm-tdock-label { font-size: 14px; font-weight: 800; color: #5b21b6; white-space: nowrap; }
+.dm-tdock-time { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.dm-tdock-item.is-hot { border-color: #fdba74; background: #fff7ed; color: #c2410c; animation: dmTdockIn .25s ease-out both, dmTdockHot 1s ease-in-out infinite; }
+.dm-tdock-item.is-hot .dm-tdock-label { color: #c2410c; }
+.dm-tdock-item.is-hot .dm-tdock-ic { background: #ffedd5; }
+@keyframes dmTdockIn { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes dmTdockHot { 50% { box-shadow: 0 0 0 6px rgba(251, 146, 60, .25), 0 10px 28px rgba(49, 46, 129, .2); } }
+.dark .dm-tdock-item { background: rgba(15, 23, 42, .92); border-color: rgba(167, 139, 250, .4); color: #e0e7ff; }
+.dark .dm-tdock-label { color: #c4b5fd; } .dark .dm-tdock-ic { background: rgba(167, 139, 250, .15); }

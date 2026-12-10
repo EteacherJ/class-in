@@ -96,6 +96,7 @@ import { SevenSegClock } from './SevenSegClock';
 import { playPickSfx } from '../utils/pickSounds';
 import PickerModes, { PICK_METHODS, type PickItem, type PickMethod, type PickDoneKind } from './picker/PickerModes';
 import SequenceTimer from './SequenceTimer';
+import { DisplayTimerDock } from './DisplayTimerDock';
 import {
   alignAllTeams,
   buildColumns,
@@ -3152,6 +3153,17 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
     return () => clearInterval(interval);
   }, [syncState.isBreakTimerRunning, syncState.breakTimerSeconds]);
 
+  // ☕ v1.1.72: 쉬는 시간 타이머는 늘 10분으로 준비 — 쉬는 시간 화면을 열 때, 그리고 끝나고 5초 뒤
+  const breakTabOpen = syncState.activeTab === 'break';
+  useEffect(() => {
+    if (breakTabOpen && !syncState.isBreakTimerRunning && syncState.breakTimerSeconds !== 600) updateState({ breakTimerSeconds: 600 });
+  }, [breakTabOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (syncState.isBreakTimerRunning || syncState.breakTimerSeconds !== 0) return;
+    const t = window.setTimeout(() => updateState({ breakTimerSeconds: 600 }), 5000);
+    return () => window.clearTimeout(t);
+  }, [syncState.isBreakTimerRunning, syncState.breakTimerSeconds]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 실시간 마이크 모니터링 엔진 (보조 모니터 직접 측정 및 실시간 동기화)
   const startMicMonitoring = async () => {
     try {
@@ -4280,6 +4292,20 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
           </div>
         );
       })()}
+
+      {/* ⏱️ v1.1.72 다른 탭에 있을 때: 흐르는 타이머를 미니 창으로 */}
+      <DisplayTimerDock
+        activeTab={syncState.activeTab}
+        timerKind={timerKind}
+        countdown={{ sec: syncState.timerSeconds, running: syncState.isTimerRunning }}
+        stopwatch={{ running: sw.running, elapsedMs: () => swElapsed(sw) }}
+        breakTimer={{ sec: syncState.breakTimerSeconds, running: syncState.isBreakTimerRunning }}
+        cleanTimer={{ sec: syncState.cleanTimerSeconds, running: syncState.isCleanTimerRunning }}
+        onGo={(tab, kind) => {
+          if (kind) setTimerKind(kind);
+          updateState({ activeTab: tab as any });
+        }}
+      />
 
       {/* ⏰ 타이머 알림 팝업 (루미) */}
       {timerToast && (() => {

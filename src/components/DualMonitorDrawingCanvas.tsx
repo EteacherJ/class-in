@@ -43,6 +43,7 @@ import {
   Timer as TimerIcon,
 } from 'lucide-react';
 import { LumiTimerPopup } from './LumiTimerPopup';
+import { getLumiTimer } from '../utils/lumiTimer';
 import { AngleOverlay, shapePolygon, isPolyKind, SHAPE_MENU, ShapeIcon, CM, type ShapePoly } from './drawing/AngleOverlay';
 const Solid3DStage = React.lazy(() => import('./drawing/Solid3DStage'));
 import { CompassView, SetSquareView, setSquareEdges, type Compass, type SetSquare } from './WbInstruments';
@@ -492,7 +493,8 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
   // 🖋️ 굿노트 스타일 획 안정화 & 가변 폭 스트로크 버퍼
   const strokePointsRef = useRef<StrokePoint[]>([]);
   // ⏱️ v1.1.71 루미 타이머 팝업
-  const [lumiTimerOpen, setLumiTimerOpen] = useState(false);
+  // 타이머가 흐르는 중에 판서로 돌아오면 창이 다시 열려 있어요
+  const [lumiTimerOpen, setLumiTimerOpen] = useState(() => getLumiTimer().endAt !== null);
   // ⚡ 한 획을 조각조각 이어 그리기 (매번 처음부터 다시 그리지 않아요)
   const lastMidRef = useRef<{ x: number; y: number } | null>(null);
   // 🖍️ 형광펜: 시작할 때의 판 복사본 · 바뀐 영역 · 한 프레임에 한 번만 합성

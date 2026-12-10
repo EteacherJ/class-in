@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Minus, Play, Pause, RotateCcw, X, Plus } from 'lucide-react';
 import { MochiBody, useMochiTint, type MochiFace } from './MochiCharacter';
-import { playTimerFinishAlarm } from '../utils/audio';
+import { useLumiTimer, setLumiTimer, lumiLeft } from '../utils/lumiTimer';
 
 const PRESETS = [1, 3, 5, 10];
 const fmt = (sec: number) => {
@@ -21,67 +21,39 @@ export const LumiTimerPopup: React.FC<{ onClose: () => void }> = (props) => crea
 
 const LumiTimerInner: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [tint] = useMochiTint();
-  const [total, setTotal] = useState(180);
-  const [left, setLeft] = useState(180);
-  const [endAt, setEndAt] = useState<number | null>(null);
-  const [done, setDone] = useState(false);
+  // v1.1.72: 상태는 저장소에 — 판서 탭을 떠나도 계속 흘러가요
+  const st = useLumiTimer();
+  const [, setTick] = useState(0);
   const [mini, setMini] = useState(false);
   const [pos, setPos] = useState(() => ({ x: Math.max(16, window.innerWidth - 340), y: Math.min(180, Math.max(16, window.innerHeight - 480)) }));
   const dragRef = useRef<{ dx: number; dy: number } | null>(null);
-  const running = endAt !== null;
-
-  // 시간 흐름: 끝나는 시각을 기준으로 계산해서 창이 가려져도 정확해요
+  const running = st.endAt !== null;
+  const total = st.total;
+  const done = st.done;
+  const left = lumiLeft(st);
   useEffect(() => {
-    if (endAt === null) return;
-    const tick = () => {
-      const l = (endAt - Date.now()) / 1000;
-      if (l <= 0) {
-        setLeft(0);
-        setEndAt(null);
-        setDone(true);
-        setMini(false);
-        try {
-          playTimerFinishAlarm('standard');
-        } catch {}
-      } else setLeft(l);
-    };
-    tick();
-    const id = window.setInterval(tick, 200);
+    if (!running) return;
+    const id = window.setInterval(() => setTick((n) => n + 1), 200);
     return () => window.clearInterval(id);
-  }, [endAt]);
+  }, [running]);
+  useEffect(() => {
+    if (done) setMini(false);
+  }, [done]);
 
   const setMinutes = (m: number) => {
     const sec = Math.max(10, Math.min(99 * 60, Math.round(m * 60)));
-    setTotal(sec);
-    setLeft(sec);
-    setDone(false);
-    if (running) setEndAt(Date.now() + sec * 1000);
+    setLumiTimer({ total: sec, left: sec, endAt: running ? Date.now() + sec * 1000 : null, done: false });
   };
   const addSec = (d: number) => {
     const nl = Math.max(10, Math.min(99 * 60, Math.ceil(left) + d));
-    setLeft(nl);
-    setTotal((t) => Math.max(t, nl));
-    setDone(false);
-    if (running) setEndAt(Date.now() + nl * 1000);
+    setLumiTimer({ total: Math.max(total, nl), left: nl, endAt: running ? Date.now() + nl * 1000 : null, done: false });
   };
   const toggle = () => {
-    if (running) {
-      setEndAt(null);
-      return;
-    }
-    if (done || left <= 0) {
-      setLeft(total);
-      setDone(false);
-      setEndAt(Date.now() + total * 1000);
-      return;
-    }
-    setEndAt(Date.now() + left * 1000);
+    if (running) return setLumiTimer({ ...st, left: lumiLeft(st), endAt: null });
+    if (done || left <= 0) return setLumiTimer({ total, left: total, endAt: Date.now() + total * 1000, done: false });
+    setLumiTimer({ ...st, endAt: Date.now() + left * 1000 });
   };
-  const reset = () => {
-    setEndAt(null);
-    setLeft(total);
-    setDone(false);
-  };
+  const reset = () => setLumiTimer({ total, left: total, endAt: null, done: false });
 
   // 끌어서 옮기기
   const onDragStart = (e: React.PointerEvent) => {
