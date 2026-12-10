@@ -97,6 +97,7 @@ import { playPickSfx } from '../utils/pickSounds';
 import PickerModes, { PICK_METHODS, type PickItem, type PickMethod, type PickDoneKind } from './picker/PickerModes';
 import SequenceTimer from './SequenceTimer';
 import { DisplayTimerDock } from './DisplayTimerDock';
+import { useStudentPhotos, usePhotoShow, photoOf } from '../utils/studentPhotos';
 import {
   alignAllTeams,
   buildColumns,
@@ -891,6 +892,19 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
   }, []);
   // 대화면 좌석 배치도 시점 및 모드(모둠좌석 / 개인좌석), 열 수 설정
   const [seatingPerspective, setSeatingPerspective] = useSeatingPerspective();
+  // 📷 v1.1.72 학생 사진 (환경설정 2단계에서 등록) — 보조화면마다 [사진] 켜고 끄기
+  const studentPhotos = useStudentPhotos();
+  const [seatPhotoOn, setSeatPhotoOn, hasStudentPhotos] = usePhotoShow('seating');
+  const [rolesPhotoOn, setRolesPhotoOn] = usePhotoShow('roles');
+  const [pickerPhotoOn, setPickerPhotoOn] = usePhotoShow('picker');
+  const photoToggle = (on: boolean, set: (v: boolean) => void, label = '사진') =>
+    hasStudentPhotos ? (
+      <button type="button" className={`dm-photo-toggle ${on ? 'is-on' : ''}`} onClick={() => set(!on)} title={on ? '학생 사진 숨기기' : '학생 사진 보이기'} data-dm-photo-toggle>
+        <span className="sp-toggle-dot" aria-hidden />
+        📷 {label}
+      </button>
+    ) : null;
+
   // 👩‍🏫 교사 시점 / 🧒 학생 시점 전환 (대시보드 자리·모둠 위젯과 함께 바뀜)
   const perspectiveToggle = (big = false) => (
     <div className={`dm-persp inline-flex items-center p-0.5 rounded-xl border ${activeThemeStyle.isLight ? 'bg-slate-100 border-slate-200' : 'bg-slate-800 border-slate-700'}`} data-persp-toggle>
@@ -2634,6 +2648,13 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
   };
 
   // 🎛 여러 뽑기 방법의 결과 기록 (공정 모드 · 오늘 기록 · 효과음 · 꽃가루)
+  // 📷 다른 뽑기 방식(가챠 등)으로 한 명이 뽑혔을 때 사진 카드로 보여 주기
+  const [methodWinner, setMethodWinner] = useState<{ s: Student; at: number } | null>(null);
+  useEffect(() => {
+    if (!methodWinner) return;
+    const t = window.setTimeout(() => setMethodWinner(null), 7000);
+    return () => window.clearTimeout(t);
+  }, [methodWinner]);
   const commitMethodPick = (winners: PickItem[], kind: PickDoneKind) => {
     if (!winners.length) return;
     const isTeamPick = pickerMode === 'team';
@@ -2655,6 +2676,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
         studs.forEach((s) => (counts[String(s.id)] = (counts[String(s.id)] || 0) + 1));
         saveWeekPicks(counts);
         addTodayPick(studs.map((s) => s.id), false);
+        if (studs.length === 1) setMethodWinner({ s: studs[0], at: Date.now() });
         if (studs.length === 1) {
           try {
             if ('BroadcastChannel' in window) {
@@ -3890,14 +3912,18 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                                   )}
                                 </span>
                               </div>
-                              <span
-                                className={`truncate w-full px-1 font-black ${getSeatingStudentNameSize(true)} ${
-                                  activeThemeStyle.isLight ? 'text-slate-900' : 'text-slate-100'
-                                }`}
-                                style={seatNameStyle(student, mode)}
-                              >
-                                {student.name}
-                              </span>
+                              {/* 📷 v1.1.72 사진 보이기: 이름 왼쪽에 정사각형 사진 */}
+                              <div className={`dm-seat-namerow ${mode === 'seating' && seatPhotoOn && photoOf(studentPhotos, student) ? 'has-photo' : ''}`}>
+                                {mode === 'seating' && seatPhotoOn && photoOf(studentPhotos, student) && <img className="dm-seat-photo" src={photoOf(studentPhotos, student)!} alt="" draggable={false} />}
+                                <span
+                                  className={`truncate min-w-0 flex-1 px-1 font-black ${getSeatingStudentNameSize(true)} ${
+                                    activeThemeStyle.isLight ? 'text-slate-900' : 'text-slate-100'
+                                  }`}
+                                  style={seatNameStyle(student, mode)}
+                                >
+                                  {student.name}
+                                </span>
+                              </div>
                               {mode === 'attendance' &&
                                 (student.attendance === 'present' ? (
                                   <span className="seat-badge is-done mt-1">
@@ -4140,14 +4166,18 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                                         </span>
                                       )}
                                     </div>
-                                    <span
-                                      className={`truncate w-full px-1 font-black ${getSeatingStudentNameSize(true)} ${
-                                        activeThemeStyle.isLight ? 'text-slate-900' : 'text-slate-100'
-                                      }`}
-                                      style={seatNameStyle(student, mode)}
-                                    >
-                                      {student.name}
-                                    </span>
+                                    {/* 📷 v1.1.72 사진 보이기: 이름 왼쪽에 정사각형 사진 */}
+                                    <div className={`dm-seat-namerow ${mode === 'seating' && seatPhotoOn && photoOf(studentPhotos, student) ? 'has-photo' : ''}`}>
+                                      {mode === 'seating' && seatPhotoOn && photoOf(studentPhotos, student) && <img className="dm-seat-photo" src={photoOf(studentPhotos, student)!} alt="" draggable={false} />}
+                                      <span
+                                        className={`truncate min-w-0 flex-1 px-1 font-black ${getSeatingStudentNameSize(true)} ${
+                                          activeThemeStyle.isLight ? 'text-slate-900' : 'text-slate-100'
+                                        }`}
+                                        style={seatNameStyle(student, mode)}
+                                      >
+                                        {student.name}
+                                      </span>
+                                    </div>
                                     {mode === 'attendance' &&
                                       (student.attendance === 'present' ? (
                                         <span className="seat-badge is-done mt-1">
@@ -5138,6 +5168,19 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
           const poolEmpty = isTeam ? teamCount === 0 : pickerPoolBase().length === 0;
           return (
             <AutoFitStage base={1000} data-testid="fit-picker"><div className="dm-picker w-full flex flex-col items-stretch gap-4 animate-fade-in px-2 sm:px-4">
+              {pickMethod !== 'basic' && pickerPhotoOn && methodWinner && !isPickerSpinning && photoOf(studentPhotos, methodWinner.s) &&
+                createPortal(
+                  <button type="button" className="dm-pick-photocard" onClick={() => setMethodWinner(null)} title="눌러서 닫기" data-dm-pick-photocard>
+                    <img src={photoOf(studentPhotos, methodWinner.s)!} alt="" draggable={false} />
+                    <span>
+                      <small>👑 뽑힌 친구</small>
+                      <b>
+                        {methodWinner.s.number}번 {methodWinner.s.name}
+                      </b>
+                    </span>
+                  </button>,
+                  document.body,
+                )}
               {/* 위: 뽑기 방식 */}
               <div className="dm-card flex items-center justify-between flex-wrap gap-3 p-3 sm:p-4">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -5155,6 +5198,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                   ))}
                 </div>
                 <div className="flex items-center gap-2">
+                  {photoToggle(pickerPhotoOn, setPickerPhotoOn)}
                   <button
                     type="button"
                     data-dm-pick-sound
@@ -5351,6 +5395,9 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                     ) : pickedStudent ? (
                       <>
                         <div className="dm-stage-tag is-gold">👑 오늘의 발표 주인공!</div>
+                        {pickerPhotoOn && photoOf(studentPhotos, pickedStudent) && (
+                          <img className="dm-winner-photo" src={photoOf(studentPhotos, pickedStudent)!} alt={`${pickedStudent.name} 사진`} draggable={false} data-dm-winner-photo />
+                        )}
                         <div className="dm-winner">
                           <span className="dm-winner-num">{pickedStudent.number}번</span> {pickedStudent.name}
                         </div>
@@ -7078,6 +7125,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
               >
                 책임감과 봉사의 마음으로 우리 반을 함께 가꿔가요! (총 {effectiveRoles.length}개 역할)
               </p>
+              {hasStudentPhotos && <div className="mt-2 flex justify-center">{photoToggle(rolesPhotoOn, setRolesPhotoOn, '사진 보이기')}</div>}
             </div>
 
             {/* 실천 체크 완료/취소 실시간 피드백 토스트 배너 */}
@@ -7139,7 +7187,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                                 key={st.id}
                                 type="button"
                                 onClick={() => handleToggleRoleCheck(r.id, st.id)}
-                                className={`role-tile aspect-square rounded-2xl transition-all cursor-pointer active:scale-95 border-2 shadow-xs flex flex-col items-center justify-center gap-0.5 sm:gap-1 p-1.5 select-none ${
+                                className={`role-tile ${rolesPhotoOn && photoOf(studentPhotos, st) ? 'has-photo' : 'aspect-square'} rounded-2xl transition-all cursor-pointer active:scale-95 border-2 shadow-xs flex flex-col items-center justify-center gap-0.5 sm:gap-1 p-1.5 select-none ${
                                   isCompleted
                                     ? activeThemeStyle.isLight
                                       ? 'bg-emerald-50 text-emerald-950 border-emerald-400 shadow-sm ring-2 ring-emerald-300/60'
@@ -7150,11 +7198,24 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
                                 }`}
                                 title="터치하여 1인 1역할 실천 완료/미완료 변경 (위젯 및 일일 평가표와 실시간 동기화)"
                               >
-                                {/* 1행: 번호 · 2행: 이름 · 3행: 실천하기 (정사각형 캔디바) */}
-                                <span className="text-[11px] sm:text-xs font-bold opacity-70 leading-none">{st.number}번</span>
-                                <span className="role-tile-name text-sm sm:text-base xl:text-lg font-black break-keep tracking-tight leading-tight text-center max-w-full truncate">
-                                  {st.name}
-                                </span>
+                                {rolesPhotoOn && photoOf(studentPhotos, st) ? (
+                                  <>
+                                    {/* 📷 사진 보이기: 1행 번호·이름 · 2행 사진 · 3행 실천하기 */}
+                                    <span className="role-tile-name text-[12px] sm:text-sm xl:text-base font-black tracking-tight leading-tight text-center max-w-full truncate">
+                                      <span className="opacity-60 font-bold mr-0.5">{st.number}</span>
+                                      {st.name}
+                                    </span>
+                                    <img className="role-tile-photo" src={photoOf(studentPhotos, st)!} alt="" draggable={false} />
+                                  </>
+                                ) : (
+                                  <>
+                                    {/* 1행: 번호 · 2행: 이름 · 3행: 실천하기 (정사각형 캔디바) */}
+                                    <span className="text-[11px] sm:text-xs font-bold opacity-70 leading-none">{st.number}번</span>
+                                    <span className="role-tile-name text-sm sm:text-base xl:text-lg font-black break-keep tracking-tight leading-tight text-center max-w-full truncate">
+                                      {st.name}
+                                    </span>
+                                  </>
+                                )}
                                 <span
                                   className={`px-2 py-1 rounded-lg text-[10.5px] sm:text-xs font-black flex items-center gap-0.5 shrink-0 shadow-2xs whitespace-nowrap ${
                                     isCompleted
@@ -8602,6 +8663,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
 
                   {/* 시점 전환 */}
                   {perspectiveToggle(true)}
+                  {photoToggle(seatPhotoOn, setSeatPhotoOn)}
                 </div>
 
                 {/* 칠판 & 전자교탁 방향 가이드 바 */}

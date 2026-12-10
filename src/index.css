@@ -6810,3 +6810,89 @@ html[data-ui-skin="cyber-glossy"], html.dark { --wg-accent: #38BDF8; --wg-accent
 @keyframes dmTdockHot { 50% { box-shadow: 0 0 0 6px rgba(251, 146, 60, .25), 0 10px 28px rgba(49, 46, 129, .2); } }
 .dark .dm-tdock-item { background: rgba(15, 23, 42, .92); border-color: rgba(167, 139, 250, .4); color: #e0e7ff; }
 .dark .dm-tdock-label { color: #c4b5fd; } .dark .dm-tdock-ic { background: rgba(167, 139, 250, .15); }
+
+/* 📷 v1.1.72 학생 사진 등록 창 */
+.sp-backdrop { position: fixed; inset: 0; z-index: 2147483000; background: rgba(15, 23, 42, .45); display: grid; place-items: center; padding: 20px; }
+.sp-modal { width: min(1000px, 100%); max-height: min(760px, 100%); display: flex; flex-direction: column; background: #fff; border-radius: 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, .3); overflow: hidden; color: #0f172a; }
+.sp-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #eef2f7; }
+.sp-head-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #eef2ff; color: #4f46e5; }
+.sp-head-t { flex: 1; min-width: 0; }
+.sp-head-t h3 { font-size: 17px; font-weight: 900; margin: 0; }
+.sp-head-t p { font-size: 12.5px; color: #64748b; margin: 2px 0 0; font-weight: 600; }
+.sp-many { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 800; background: #4f46e5; color: #fff; cursor: pointer; }
+.sp-x { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #64748b; cursor: pointer; }
+.sp-x:hover { background: #f1f5f9; }
+.sp-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 260px; }
+.sp-grid { overflow-y: auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; align-content: start; }
+.sp-card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; border-radius: 14px; border: 2px solid #eef2f7; background: #fff; cursor: pointer; transition: border-color .15s, transform .1s; }
+.sp-card:hover { border-color: #c7d2fe; }
+.sp-card.is-sel { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, .15); }
+.sp-card.is-drop { border-color: #22c55e; border-style: dashed; background: #f0fdf4; }
+.sp-thumb { aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #f8fafc; border: 1px dashed #cbd5e1; display: grid; place-items: center; color: #94a3b8; }
+.sp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sp-card:has(img) .sp-thumb { border-style: solid; border-color: transparent; }
+.sp-name { font-size: 13px; font-weight: 800; color: #1e293b; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-name b { color: #6366f1; font-weight: 900; margin-right: 2px; }
+.sp-empty { grid-column: 1 / -1; text-align: center; color: #94a3b8; font-weight: 700; padding: 40px 0; }
+.sp-side { border-left: 1px solid #eef2f7; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #fafbff; overflow-y: auto; }
+.sp-preview { aspect-ratio: 1; border-radius: 18px; overflow: hidden; background: #eef2ff; display: grid; place-items: center; }
+.sp-preview img { width: 100%; height: 100%; object-fit: cover; }
+.sp-preview-empty { font-size: 13px; color: #94a3b8; font-weight: 700; }
+.sp-sel-name { font-size: 16px; font-weight: 900; text-align: center; }
+.sp-sel-btns { display: flex; gap: 6px; }
+.sp-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 36px; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; border: 1px solid #e2e8f0; background: #fff; color: #334155; }
+.sp-btn.is-primary { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+.sp-btn.is-danger { color: #e11d48; border-color: #fecdd3; background: #fff1f2; flex: none; padding: 0 12px; }
+.sp-places { margin-top: 4px; padding-top: 12px; border-top: 1px solid #eef2f7; display: flex; flex-direction: column; gap: 6px; }
+.sp-places-t { font-size: 12px; font-weight: 900; color: #64748b; }
+.sp-places-note { font-size: 11.5px; color: #94a3b8; font-weight: 600; margin: 2px 0 0; line-height: 1.5; }
+.sp-toggle { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; font-size: 13px; font-weight: 800; color: #475569; cursor: pointer; text-align: left; }
+.sp-toggle:disabled { opacity: .45; cursor: not-allowed; }
+.sp-toggle-dot { width: 30px; height: 18px; border-radius: 999px; background: #cbd5e1; position: relative; flex: none; transition: background .15s; }
+.sp-toggle-dot::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 999px; background: #fff; transition: left .15s; }
+.sp-toggle.is-on { color: #4338ca; border-color: #c7d2fe; background: #eef2ff; }
+.sp-toggle.is-on .sp-toggle-dot { background: #6366f1; }
+.sp-toggle.is-on .sp-toggle-dot::after { left: 14px; }
+.sp-err { margin: 0; padding: 10px 20px; font-size: 12.5px; font-weight: 700; color: #b45309; background: #fffbeb; border-top: 1px solid #fde68a; }
+.dark .sp-modal { background: #0f172a; color: #e2e8f0; }
+.dark .sp-card, .dark .sp-btn, .dark .sp-toggle { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+.dark .sp-side { background: #111c31; border-color: #1e293b; } .dark .sp-head { border-color: #1e293b; } .dark .sp-name { color: #e2e8f0; }
+@media (max-width: 720px) { .sp-body { grid-template-columns: 1fr; } .sp-side { border-left: 0; border-top: 1px solid #eef2f7; } }
+
+/* 📷 공용: 사진 보이기 토글 (보조화면) */
+.dm-photo-toggle { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 800; cursor: pointer;
+  border: 1px solid rgba(148, 163, 184, .45); background: rgba(255, 255, 255, .85); color: #475569; white-space: nowrap; }
+.dm-photo-toggle .sp-toggle-dot { width: 26px; height: 16px; }
+.dm-photo-toggle .sp-toggle-dot::after { width: 12px; height: 12px; }
+.dm-photo-toggle.is-on { color: #4338ca; border-color: #a5b4fc; background: #eef2ff; }
+.dm-photo-toggle.is-on .sp-toggle-dot { background: #6366f1; }
+.dm-photo-toggle.is-on .sp-toggle-dot::after { left: 12px; }
+.dark .dm-photo-toggle { background: rgba(15, 23, 42, .6); color: #cbd5e1; border-color: rgba(148, 163, 184, .3); }
+/* 📷 좌석 카드: 이름 왼쪽 정사각형 사진 */
+.dm-seat-namerow { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 0; gap: 8px; }
+.dm-seat-namerow.has-photo { justify-content: flex-start; }
+.dm-seat-namerow.has-photo > span { text-align: left; }
+.dm-seat-photo { width: 2.6em; height: 2.6em; flex: none; border-radius: 10px; object-fit: cover; border: 2px solid rgba(255, 255, 255, .9); box-shadow: 0 1px 4px rgba(15, 23, 42, .18); font-size: 16px; }
+/* 📷 1인 1역 캔디바: 사진이 들어오면 세로로 늘려 3행 (번호·이름 / 사진 / 실천하기) */
+.role-tile.has-photo { aspect-ratio: 3 / 4.1; justify-content: space-between; gap: 4px; padding: 6px; }
+.role-tile-photo { width: 100%; aspect-ratio: 1; flex: 1 1 auto; min-height: 0; object-fit: cover; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .9); box-shadow: 0 1px 4px rgba(15, 23, 42, .15); }
+.role-tile.has-photo .role-tile-photo { max-height: 70%; width: auto; max-width: 100%; }
+/* 📷 발표자 뽑기: 사진과 이름 */
+.dm-winner-photo { width: 168px; height: 168px; object-fit: cover; border-radius: 28px; border: 5px solid #fff; box-shadow: 0 10px 30px rgba(245, 158, 11, .35), 0 0 0 3px #fbbf24; margin: 4px auto 6px; display: block; animation: dmPhotoPop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes dmPhotoPop { from { opacity: 0; transform: scale(.6) rotate(-6deg); } to { opacity: 1; transform: none; } }
+.dm-pick-photocard { position: fixed; right: 28px; bottom: 60px; z-index: 8600; display: flex; align-items: center; gap: 14px; padding: 12px 22px 12px 12px; border-radius: 28px; background: #fff;
+  border: 3px solid #fbbf24; box-shadow: 0 16px 40px rgba(15, 23, 42, .25); cursor: pointer; animation: dmPhotoPop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.dm-pick-photocard img { width: 120px; height: 120px; border-radius: 20px; object-fit: cover; }
+.dm-pick-photocard span { display: flex; flex-direction: column; align-items: flex-start; }
+.dm-pick-photocard small { font-size: 15px; font-weight: 900; color: #b45309; }
+.dm-pick-photocard b { font-size: 30px; font-weight: 900; color: #1e1b4b; }
+/* 📷 판서: 학생 사진 고르기 */
+.wb-photo-pop { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 60; width: min(640px, 92%); max-height: 46vh; display: flex; flex-direction: column;
+  background: rgba(255, 255, 255, .97); border: 1px solid #e0dbff; border-radius: 22px; box-shadow: 0 18px 44px rgba(49, 46, 129, .25); overflow: hidden; }
+.wb-photo-pop-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; font-size: 13px; font-weight: 900; color: #4338ca; border-bottom: 1px solid #eef2ff; }
+.wb-photo-pop-head button { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #64748b; }
+.wb-photo-grid { overflow-y: auto; padding: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.wb-photo-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px; border-radius: 14px; border: 2px solid transparent; cursor: pointer; }
+.wb-photo-item:hover { border-color: #a5b4fc; background: #f5f3ff; }
+.wb-photo-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.wb-photo-item span { font-size: 12.5px; font-weight: 800; color: #1e293b; }

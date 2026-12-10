@@ -41,7 +41,9 @@ import {
   TriangleRight,
   Triangle,
   Timer as TimerIcon,
+  UserSquare,
 } from 'lucide-react';
+import { useStudentPhotos } from '../utils/studentPhotos';
 import { LumiTimerPopup } from './LumiTimerPopup';
 import { getLumiTimer } from '../utils/lumiTimer';
 import { AngleOverlay, shapePolygon, isPolyKind, SHAPE_MENU, ShapeIcon, CM, type ShapePoly } from './drawing/AngleOverlay';
@@ -495,6 +497,18 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
   // ⏱️ v1.1.71 루미 타이머 팝업
   // 타이머가 흐르는 중에 판서로 돌아오면 창이 다시 열려 있어요
   const [lumiTimerOpen, setLumiTimerOpen] = useState(() => getLumiTimer().endAt !== null);
+  // 📷 v1.1.72 학생 사진 붙이기
+  const studentPhotos = useStudentPhotos();
+  const [photoPickOpen, setPhotoPickOpen] = useState(false);
+  const placeStudentPhoto = async (data: string, name: string) => {
+    try {
+      const blob = await (await fetch(data)).blob();
+      loadImageToCanvas(new File([blob], `${name}.jpg`, { type: blob.type || 'image/jpeg' }));
+      setPhotoPickOpen(false);
+    } catch {
+      /* 무시 */
+    }
+  };
   // ⚡ 한 획을 조각조각 이어 그리기 (매번 처음부터 다시 그리지 않아요)
   const lastMidRef = useRef<{ x: number; y: number } | null>(null);
   // 🖍️ 형광펜: 시작할 때의 판 복사본 · 바뀐 영역 · 한 프레임에 한 번만 합성
@@ -4954,6 +4968,18 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
               >
                 <Camera className="w-3.5 h-3.5" />
               </button>
+              {Object.keys(studentPhotos).length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPhotoPickOpen((v) => !v)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-black transition flex items-center gap-1 cursor-pointer shrink-0 ${photoPickOpen ? 'bg-[#5B44F2] text-white shadow-md' : 'text-slate-300'}`}
+                  title="학생 사진 - 골라서 판서 화면에 붙여요 (크기 · 위치 조절 가능)"
+                  data-tip="학생 사진"
+                  data-wb-photos
+                >
+                  <UserSquare className="w-3.5 h-3.5" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setLumiTimerOpen((v) => !v)}
@@ -5085,6 +5111,26 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
 
       </div>
       {lumiTimerOpen && <LumiTimerPopup onClose={() => setLumiTimerOpen(false)} />}
+      {photoPickOpen && (
+        <div className="wb-photo-pop" data-wb-photo-pop onPointerDown={(e) => e.stopPropagation()}>
+          <div className="wb-photo-pop-head">
+            <span>📷 학생 사진 · 누르면 판서에 붙어요</span>
+            <button type="button" onClick={() => setPhotoPickOpen(false)} aria-label="닫기">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="wb-photo-grid">
+            {Object.entries(studentPhotos)
+              .sort((a, b) => a[1].name.localeCompare(b[1].name, 'ko'))
+              .map(([k, v]) => (
+                <button key={k} type="button" className="wb-photo-item" onClick={() => placeStudentPhoto(v.data, v.name)} title={`${v.name} 사진 붙이기`}>
+                  <img src={v.data} alt="" draggable={false} />
+                  <span>{v.name}</span>
+                </button>
+              ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

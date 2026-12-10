@@ -1,4 +1,5 @@
 import { ScreenStyleSection } from './ScreenStyleSection';
+import { StudentPhotoModal } from './StudentPhotoModal';
 import { SemesterBackupCard } from './SemesterBackupCard';
 import { LeaveWorkSettingsCard } from './LeaveWorkSettingsCard';
 import { SchoolFinder } from './SchoolFinder';
@@ -398,6 +399,7 @@ export const ClassSettingsModal: React.FC<ClassSettingsModalProps> = ({
   };
 
   const [tempStudents, setTempStudents] = useState<Student[]>([...students]);
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
   const [tempTeams, setTempTeams] = useState<Team[]>([...teams]);
   const [tempSchedule, setTempSchedule] = useState<DailySchedule>({ ...schedule });
 
@@ -1317,6 +1319,7 @@ export const ClassSettingsModal: React.FC<ClassSettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 md:p-6 bg-slate-950/60 backdrop-blur-md animate-fade-in">
+      {photoModalOpen && <StudentPhotoModal students={tempStudents} onClose={() => setPhotoModalOpen(false)} onToast={onShowToast} />}
       <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col my-auto h-[86vh] max-h-[760px] min-h-[580px]">
         {/* Header */}
         <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
@@ -2445,6 +2448,17 @@ export const ClassSettingsModal: React.FC<ClassSettingsModalProps> = ({
                     <span>2단계: 학생 명단 일괄 입력, 성별/생년월일 및 엑셀 양식 연동</span>
                   </h4>
                 <div className="flex items-center gap-2">
+                  {/* 📷 v1.1.72 학생 사진 등록 */}
+                  <button
+                    type="button"
+                    onClick={() => setPhotoModalOpen(true)}
+                    disabled={tempStudents.length === 0}
+                    className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold rounded-lg flex items-center gap-1 transition cursor-pointer disabled:opacity-40"
+                    title="학생 사진을 넣고 미리 봐요 (좌석·모둠 · 1인 1역 · 발표자 뽑기 · 판서모드에서 써요)"
+                    data-open-student-photos
+                  >
+                    📷 학생 사진 등록
+                  </button>
                   <div className="text-xs font-bold text-slate-500">
                     총 재적인원: <span className="text-indigo-600 font-black">{tempStudents.length}명</span>
                   </div>
