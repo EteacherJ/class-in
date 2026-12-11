@@ -6896,3 +6896,18 @@ html[data-ui-skin="cyber-glossy"], html.dark { --wg-accent: #38BDF8; --wg-accent
 .wb-photo-item:hover { border-color: #a5b4fc; background: #f5f3ff; }
 .wb-photo-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
 .wb-photo-item span { font-size: 12.5px; font-weight: 800; color: #1e293b; }
+
+/* 🩹 v1.1.73 판서 가리기 테이프: 선택 · 옮기기 · 길이/폭 조절 */
+.tape-selected { outline: 2px solid #6366f1; outline-offset: 3px; }
+.tape-handle { position: absolute; z-index: 31; background: #fff; border: 2px solid #6366f1; border-radius: 999px; box-shadow: 0 1px 4px rgba(15, 23, 42, .25); touch-action: none;
+  transform: scale(var(--hs, 1)); }
+.tape-handle.is-l, .tape-handle.is-r { top: 50%; width: 12px; height: 26px; margin-top: -13px; cursor: ew-resize; }
+.tape-handle.is-l { left: -9px; } .tape-handle.is-r { right: -9px; }
+.tape-handle.is-t, .tape-handle.is-b { left: 50%; width: 26px; height: 12px; margin-left: -13px; cursor: ns-resize; }
+.tape-handle.is-t { top: -9px; } .tape-handle.is-b { bottom: -9px; }
+.tape-handle.is-br { right: -9px; bottom: -9px; width: 16px; height: 16px; border-radius: 5px; cursor: nwse-resize; background: #6366f1; }
+.tape-tools { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%) scale(var(--hs, 1)); transform-origin: 50% 100%; z-index: 32; display: flex; gap: 4px;
+  padding: 4px; border-radius: 12px; background: rgba(15, 23, 42, .88); box-shadow: 0 6px 16px rgba(15, 23, 42, .3); white-space: nowrap; opacity: 1 !important; }
+.tape-tools button { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 12.5px; font-weight: 800; color: #fff; cursor: pointer; }
+.tape-tools button:hover { background: rgba(255, 255, 255, .14); }
+.tape-tools button.is-del { color: #fda4af; }

@@ -655,6 +655,88 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
   const [tapeColor, setTapeColor] = useState<string>('#FB923C');
   const [tapeHeight, setTapeHeight] = useState<number>(36);
   const [activeTapeEraserTarget, setActiveTapeEraserTarget] = useState<string | null>(null);
+  // 🩹 v1.1.73 테이프 선택 · 옮기기 · 길이/폭 바꾸기
+  const [selectedTapeId, setSelectedTapeId] = useState<string | null>(null);
+  const selectedTapeIdRef = useRef<string | null>(null);
+  selectedTapeIdRef.current = selectedTapeId;
+  const tapeGestureRef = useRef<{
+    id: string;
+    mode: 'move' | 'l' | 'r' | 't' | 'b' | 'br';
+    sx: number;
+    sy: number;
+    orig: { x: number; y: number; width: number; height: number };
+    moved: boolean;
+    wasSelected: boolean;
+  } | null>(null);
+  const startTapeGesture = (e: React.PointerEvent, tape: StudyTape, mode: 'move' | 'l' | 'r' | 't' | 'b' | 'br') => {
+    if (tool === 'eraser') return;
+    e.stopPropagation();
+    e.preventDefault();
+    tapeGestureRef.current = {
+      id: tape.id,
+      mode,
+      sx: e.clientX,
+      sy: e.clientY,
+      orig: { x: tape.x, y: tape.y, width: tape.width, height: tape.height },
+      moved: false,
+      wasSelected: selectedTapeIdRef.current === tape.id,
+    };
+    setSelectedTapeId(tape.id);
+    const z = zoomRef.current || 1;
+    const onMove = (ev: PointerEvent) => {
+      const g = tapeGestureRef.current;
+      if (!g) return;
+      const dx = (ev.clientX - g.sx) / z;
+      const dy = (ev.clientY - g.sy) / z;
+      if (!g.moved && Math.hypot(ev.clientX - g.sx, ev.clientY - g.sy) < 4) return;
+      if (!g.moved) {
+        g.moved = true;
+        saveHistory();
+      }
+      const o = g.orig;
+      let { x, y, width, height } = o;
+      if (g.mode === 'move') {
+        x = o.x + dx;
+        y = o.y + dy;
+      }
+      if (g.mode === 'r' || g.mode === 'br') width = Math.max(30, o.width + dx);
+      if (g.mode === 'l') {
+        width = Math.max(30, o.width - dx);
+        x = o.x + (o.width - width);
+      }
+      if (g.mode === 'b' || g.mode === 'br') height = Math.max(12, o.height + dy);
+      if (g.mode === 't') {
+        height = Math.max(12, o.height - dy);
+        y = o.y + (o.height - height);
+      }
+      setTapes((prev) => prev.map((t) => (t.id === g.id ? { ...t, x, y, width, height } : t)));
+    };
+    const onUp = (ev: PointerEvent) => {
+      // 마지막 움직임이 손을 뗄 때 함께 들어오는 경우까지 반영
+      if (ev && typeof ev.clientX === 'number') onMove(ev);
+      const g = tapeGestureRef.current;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      tapeGestureRef.current = null;
+      // 움직이지 않고 그냥 누름: 가리기 ↔ 보이기 (예전처럼)
+      if (g && !g.moved && g.mode === 'move') {
+        setTapes((prev) => prev.map((t) => (t.id === g.id ? { ...t, isHidden: !t.isHidden } : t)));
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
+  const deleteSelectedTapeRef = useRef<() => void>(() => {});
+  const deleteSelectedTape = () => {
+    const id = selectedTapeIdRef.current;
+    if (!id) return;
+    saveHistory();
+    setTapes((prev) => prev.filter((t) => t.id !== id));
+    setSelectedTapeId(null);
+  };
+  deleteSelectedTapeRef.current = deleteSelectedTape;
   const [tapeDragPreview, setTapeDragPreview] = useState<{
     startX: number;
     startY: number;
@@ -1376,6 +1458,28 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
         if (k === 'KeyE') setTool('eraser');
         if (k === 'KeyL') setTool('laser');
         if (k === 'KeyT') setTool('text');
+      }
+
+      // 🩹 선택한 테이프: Delete 지우기 · Esc 선택 해제 · 화살표로 조금씩 옮기기
+      if (selectedTapeIdRef.current && !(floatingSelectionRef.current || floatingSelection)) {
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          deleteSelectedTapeRef.current();
+          return;
+        }
+        if (e.key === 'Escape') {
+          setSelectedTapeId(null);
+          return;
+        }
+        const arrow: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        if (arrow[e.key]) {
+          e.preventDefault();
+          const step = e.shiftKey ? 20 : 4;
+          const [ax, ay] = arrow[e.key];
+          const id = selectedTapeIdRef.current;
+          setTapes((prev) => prev.map((t) => (t.id === id ? { ...t, x: t.x + ax * step, y: t.y + ay * step } : t)));
+          return;
+        }
       }
 
       if (floatingSelectionRef.current || floatingSelection) {
@@ -2234,6 +2338,7 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
   // =========================================================================
 
   const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
+    if (selectedTapeIdRef.current) setSelectedTapeId(null);
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -2782,6 +2887,7 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
         };
         saveHistory();
         setTapes((prev) => [...prev, newTape]);
+        setSelectedTapeId(newTape.id);
       }
       setTapeDragPreview(null);
       setIsDrawing(false);
@@ -3814,31 +3920,33 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
                   backgroundColor: tape.isHidden ? tape.color : 'transparent',
                   borderColor: tape.color,
                 }}
+                onPointerDown={(e) => {
+                  if (tool === 'eraser') return;
+                  startTapeGesture(e, tape, 'move');
+                }}
                 onClick={(e) => {
                   e.stopPropagation();
-
-                  // 지우개 모드일 때 테이프 클릭 -> 삭제 버튼 표시 또는 즉시 삭제 토글
+                  // 지우개 모드일 때 테이프 클릭 -> 삭제 버튼 표시
                   if (tool === 'eraser') {
                     setActiveTapeEraserTarget(activeTapeEraserTarget === tape.id ? null : tape.id);
-                    return;
                   }
-
-                  // 일반 모드일 때 클릭 -> 가리기/보이기 토글 (불투명 ↔ 연한 반투명 점선)
-                  setTapes((prev) =>
-                    prev.map((t) => (t.id === tape.id ? { ...t, isHidden: !t.isHidden } : t))
-                  );
                 }}
-                className={`absolute pointer-events-auto rounded-lg transition-all duration-200 cursor-pointer select-none group flex items-center justify-center ${
+                data-tape={tape.id}
+                className={`absolute pointer-events-auto rounded-lg transition-[opacity,box-shadow,background-color] duration-200 select-none group flex items-center justify-center touch-none ${
+                  tool === 'eraser' ? 'cursor-pointer' : 'cursor-move'
+                } ${selectedTapeId === tape.id && tool !== 'eraser' ? 'tape-selected' : ''} ${
                   tape.isHidden
-                    ? 'shadow-md border border-black/15 hover:scale-[1.01] active:scale-[0.99]'
+                    ? 'shadow-md border border-black/15'
+                    : selectedTapeId === tape.id
+                    ? 'border-2 border-dashed shadow-none'
                     : 'opacity-15 border-2 border-dashed shadow-none hover:opacity-30'
                 }`}
                 title={
                   tool === 'eraser'
                     ? '지우개: 클릭하여 삭제 버튼 열기'
                     : tape.isHidden
-                    ? '클릭하면 가려진 글자가 보입니다'
-                    : '클릭하면 다시 가려집니다 (빈 화면 클릭 시 전체 다시 가리기)'
+                    ? '누르면 가려진 글자가 보여요 · 끌면 옮겨져요 · 가장자리 손잡이로 길이/폭 조절'
+                    : '누르면 다시 가려져요 · 끌면 옮겨져요 (빈 화면 클릭 시 전체 다시 가리기)'
                 }
               >
                 {/* 테이프 표면 마스킹 은은한 사선 스트라이프 패턴 (가려진 상태일 때만) */}
@@ -3850,6 +3958,44 @@ export const DualMonitorDrawingCanvas: React.FC<DualMonitorDrawingCanvasProps> =
                         'repeating-linear-gradient(45deg, rgba(255,255,255,0.2) 0px, rgba(255,255,255,0.2) 8px, transparent 8px, transparent 16px)',
                     }}
                   />
+                )}
+
+                {/* 🩹 선택했을 때: 길이(좌·우) · 폭(위·아래) · 모서리 손잡이 + 작은 도구 */}
+                {selectedTapeId === tape.id && tool !== 'eraser' && (
+                  <>
+                    {(['l', 'r', 't', 'b', 'br'] as const).map((m) => (
+                      <span
+                        key={m}
+                        className={`tape-handle is-${m}`}
+                        style={{ ['--hs' as any]: `${1 / (zoom || 1)}` }}
+                        onPointerDown={(e) => startTapeGesture(e, tape, m)}
+                        title={m === 'l' || m === 'r' ? '끌어서 길이 조절' : m === 'br' ? '끌어서 길이와 폭 함께 조절' : '끌어서 폭(두께) 조절'}
+                        data-tape-handle={m}
+                      />
+                    ))}
+                    <div className="tape-tools" style={{ ['--hs' as any]: `${1 / (zoom || 1)}` }} onPointerDown={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setTapes((prev) => prev.map((t) => (t.id === tape.id ? { ...t, isHidden: !t.isHidden } : t)));
+                        }}
+                      >
+                        {tape.isHidden ? '👀 보이기' : '🙈 가리기'}
+                      </button>
+                      <button
+                        type="button"
+                        className="is-del"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteSelectedTape();
+                        }}
+                        title="테이프 지우기 (Delete)"
+                      >
+                        🗑 지우기
+                      </button>
+                    </div>
+                  </>
                 )}
 
                 {/* 지우개 모드 연동: 지우개로 테이프 클릭 시 나타나는 붉은색 원형 닫기(✕) 삭제 버튼 */}
