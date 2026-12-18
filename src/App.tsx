@@ -1,3 +1,4 @@
+import { fxCelebrate } from './utils/fx';
 import SequenceTimer from './components/SequenceTimer';
 import StackResizer from './components/StackResizer';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
@@ -4387,6 +4388,7 @@ export default function App() {
   // Handlers for points
   // 🏆 보조창에 칭찬 점수 알림 보내기
   const announcePraise = (p: { kind: 'team' | 'student'; name: string; delta: number; total: number; reason?: string; icon?: string; id?: number }) => {
+    if (p.delta > 0) fxCelebrate(undefined, 'sm'); // ✨ 칭찬: 누른 자리에서 작은 축하
     try {
       if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
         const ch = new BroadcastChannel('class_display_sync_channel');

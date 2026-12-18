@@ -931,6 +931,7 @@ export const QuickDock: React.FC<QuickDockProps> = ({
               }
               onMouseLeave={() => setHoveredDesc(null)}
               data-dock-btn
+                aria-pressed={!!(isDynamicIslandOpen)}
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center relative transition-all duration-200 cursor-pointer active:scale-95 hover:-translate-y-1 hover:scale-105 ${
                 isDynamicIslandOpen
                   ? 'bg-white/15 border border-white/25 shadow-inner text-white'
@@ -958,6 +959,7 @@ export const QuickDock: React.FC<QuickDockProps> = ({
                 }
                 onMouseLeave={() => setHoveredDesc(null)}
                 data-dock-btn
+                aria-pressed={!!(isOpacityPanelOpen)}
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center relative transition-all duration-200 cursor-pointer active:scale-95 hover:-translate-y-1 hover:scale-105 ${
                   isOpacityPanelOpen
                     ? 'bg-white/15 border border-white/25 shadow-inner text-white'
@@ -1312,6 +1314,7 @@ export const QuickDock: React.FC<QuickDockProps> = ({
                   }
                   onMouseLeave={() => setHoveredDesc(null)}
                   data-dock-btn
+                aria-pressed={!!(isSidebarMenuOpen)}
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center relative transition-all duration-200 cursor-pointer active:scale-95 hover:-translate-y-1 hover:scale-105 ${
                     isSidebarMenuOpen
                       ? 'bg-sky-500/25 border border-sky-400/60 shadow-[0_0_12px_rgba(56,189,248,0.35)] text-sky-300'
@@ -1458,6 +1461,7 @@ export const QuickDock: React.FC<QuickDockProps> = ({
                 }
                 onMouseLeave={() => setHoveredDesc(null)}
                 data-dock-btn
+                aria-pressed={!!(isAllCollapsed)}
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center relative transition-all duration-200 cursor-pointer active:scale-95 hover:-translate-y-1 hover:scale-105 ${
                   isAllCollapsed
                     ? 'bg-white/15 border border-white/25 shadow-inner text-white'
@@ -1490,6 +1494,7 @@ export const QuickDock: React.FC<QuickDockProps> = ({
                 }
                 onMouseLeave={() => setHoveredDesc(null)}
                 data-dock-btn
+                aria-pressed={!!(isFocusMode)}
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center relative transition-all duration-200 cursor-pointer active:scale-95 hover:-translate-y-1 hover:scale-105 ${
                   isFocusMode
                     ? 'bg-amber-500/25 border border-amber-400/60 shadow-[0_0_12px_rgba(245,158,11,0.35)] text-amber-300'
@@ -1518,6 +1523,7 @@ export const QuickDock: React.FC<QuickDockProps> = ({
                 }
                 onMouseLeave={() => setHoveredDesc(null)}
                 data-dock-btn
+                aria-pressed={!!(isStickerMode)}
                 data-sticker-mode-btn
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center relative transition-all duration-200 cursor-pointer active:scale-95 hover:-translate-y-1 hover:scale-105 ${
                   isStickerMode
@@ -1552,6 +1558,7 @@ export const QuickDock: React.FC<QuickDockProps> = ({
                 }
                 onMouseLeave={() => setHoveredDesc(null)}
                 data-dock-btn
+                aria-pressed={!!(isWidgetMoveSoundEnabled)}
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center relative transition-all duration-200 cursor-pointer active:scale-95 hover:-translate-y-1 hover:scale-105 ${
                   isWidgetMoveSoundEnabled
                     ? 'bg-white/15 border border-white/25 shadow-inner text-sky-300'
@@ -1616,6 +1623,7 @@ export const QuickDock: React.FC<QuickDockProps> = ({
               onMouseEnter={() => setHoveredDesc('🔔 차임벨 울리기: 보조 모니터에 집중 신호를 송출하고 종을 울립니다.')}
               onMouseLeave={() => setHoveredDesc(null)}
               data-dock-btn
+                aria-pressed={!!(isBellRinging)}
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center relative transition-all duration-200 cursor-pointer active:scale-95 hover:-translate-y-1 hover:scale-105 ${
                 isBellRinging
                   ? 'bg-amber-400/30 border border-amber-300/50 shadow-[0_0_12px_rgba(251,191,36,0.5)]'
@@ -1706,6 +1714,7 @@ export const QuickDock: React.FC<QuickDockProps> = ({
                 }
                 onMouseLeave={() => setHoveredDesc(null)}
                 data-dock-btn
+                aria-pressed={!!(isFullscreen)}
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center relative transition-all duration-200 cursor-pointer active:scale-95 hover:-translate-y-1 hover:scale-105 ${
                   isFullscreen
                     ? 'bg-white/15 border border-white/25 shadow-inner text-white'

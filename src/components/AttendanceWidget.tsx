@@ -18,6 +18,8 @@ import { Student, AttendanceStatus, AttendanceReasonCategory } from '../types';
 import { playSelectedChime } from '../utils/audio';
 import { AttendanceDetailModal, AttendanceDetailSavePayload } from './AttendanceDetailModal';
 import { WidgetHead } from './WidgetHead';
+import { CountText } from './fx/CountText';
+import { fxCelebrate } from '../utils/fx';
 
 interface AttendanceWidgetProps {
   students: Student[];
@@ -68,6 +70,14 @@ export const AttendanceWidget: React.FC<AttendanceWidgetProps> = ({
   // Statistics
   const total = students.length;
   const present = students.filter((s) => s.attendance === 'present').length;
+  // ✨ 출결 완료(전원 출석) 순간에만 작은 축하 — 처음 열 때는 조용히
+  const fxTotalRef = React.useRef<HTMLSpanElement>(null);
+  const fxPrevPresent = React.useRef<number | null>(null);
+  React.useEffect(() => {
+    const before = fxPrevPresent.current;
+    fxPrevPresent.current = present;
+    if (before !== null && before < students.length && students.length > 0 && present === students.length) fxCelebrate(fxTotalRef.current, 'md');
+  }, [present, students.length]);
   const absent = students.filter((s) => s.attendance === 'absent');
   const late = students.filter((s) => s.attendance === 'late');
   const early = students.filter((s) => s.attendance === 'early');
@@ -493,66 +503,78 @@ export const AttendanceWidget: React.FC<AttendanceWidgetProps> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={() => setSelectedStatusFilter('all')}
+              aria-pressed={selectedStatusFilter === 'all'}
+              data-fx-sel
               className={`px-2 py-0.5 rounded-lg transition cursor-pointer ${
                 selectedStatusFilter === 'all'
                   ? 'bg-slate-800 dark:bg-indigo-600 text-white shadow-2xs font-black'
                   : 'bg-white dark:bg-[#101a2d] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#16233b] border border-slate-200 dark:border-[#1e2c44]'
               }`}
             >
-              전체 {total}
+              전체 <CountText text={total} />
             </button>
             <button
               onClick={() => setSelectedStatusFilter('present')}
+              aria-pressed={selectedStatusFilter === 'present'}
+              data-fx-sel
               className={`px-2 py-0.5 rounded-lg transition cursor-pointer ${
                 selectedStatusFilter === 'present'
                   ? 'bg-emerald-600 text-white shadow-2xs font-black'
                   : 'bg-white dark:bg-[#101a2d] text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60'
               }`}
             >
-              출석 {present}
+              출석 <CountText text={present} />
             </button>
             <button
               onClick={() => setSelectedStatusFilter('absent')}
+              aria-pressed={selectedStatusFilter === 'absent'}
+              data-fx-sel
               className={`px-2 py-0.5 rounded-lg transition cursor-pointer ${
                 selectedStatusFilter === 'absent'
                   ? 'bg-rose-600 text-white shadow-2xs font-black'
                   : 'bg-white dark:bg-[#101a2d] text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-rose-200 dark:border-rose-800/60'
               }`}
             >
-              결석 {absent.length}
+              결석 <CountText text={absent.length} />
             </button>
             <button
               onClick={() => setSelectedStatusFilter('late')}
+              aria-pressed={selectedStatusFilter === 'late'}
+              data-fx-sel
               className={`px-2 py-0.5 rounded-lg transition cursor-pointer ${
                 selectedStatusFilter === 'late'
                   ? 'bg-amber-600 text-white shadow-2xs font-black'
                   : 'bg-white dark:bg-[#101a2d] text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60'
               }`}
             >
-              지각 {late.length}
+              지각 <CountText text={late.length} />
             </button>
             <button
               onClick={() => setSelectedStatusFilter('early')}
+              aria-pressed={selectedStatusFilter === 'early'}
+              data-fx-sel
               className={`px-2 py-0.5 rounded-lg transition cursor-pointer ${
                 selectedStatusFilter === 'early'
                   ? 'bg-purple-600 text-white shadow-2xs font-black'
                   : 'bg-white dark:bg-[#101a2d] text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/50 border border-purple-200 dark:border-purple-800/60'
               }`}
             >
-              조퇴 {early.length}
+              조퇴 <CountText text={early.length} />
             </button>
             <button
               onClick={() => setSelectedStatusFilter('nurse')}
+              aria-pressed={selectedStatusFilter === 'nurse'}
+              data-fx-sel
               className={`px-2 py-0.5 rounded-lg transition cursor-pointer ${
                 selectedStatusFilter === 'nurse'
                   ? 'bg-blue-600 text-white shadow-2xs font-black'
                   : 'bg-white dark:bg-[#101a2d] text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60'
               }`}
             >
-              보건 {nurse.length}
+              보건 <CountText text={nurse.length} />
             </button>
           </div>
-          <span className="font-mono text-slate-500 dark:text-slate-400 text-[11px]">{present}/{total}명</span>
+          <span ref={fxTotalRef} className={`font-mono text-[11px] transition-colors duration-300 ${total > 0 && present === total ? 'text-emerald-600 dark:text-emerald-400 font-black' : 'text-slate-500 dark:text-slate-400'}`}>{total > 0 && present === total && <span aria-hidden>✅ </span>}<CountText text={`${present}/${total}명`} />{total > 0 && present === total && <span className="ml-1 font-sans">출결 완료</span>}</span>
         </div>
 
         <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden flex">
@@ -635,6 +657,8 @@ export const AttendanceWidget: React.FC<AttendanceWidgetProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDirectStatusChange(s, 'present')}
+                    aria-pressed={s.attendance === 'present'}
+                    data-fx-sel
                     className={`px-1.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer border shrink-0 ${
                       s.attendance === 'present'
                         ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
@@ -647,6 +671,8 @@ export const AttendanceWidget: React.FC<AttendanceWidgetProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDirectStatusChange(s, 'absent')}
+                    aria-pressed={s.attendance === 'absent'}
+                    data-fx-sel
                     className={`px-1.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer border shrink-0 ${
                       s.attendance === 'absent'
                         ? 'bg-rose-500 text-white border-rose-600 shadow-xs'
@@ -659,6 +685,8 @@ export const AttendanceWidget: React.FC<AttendanceWidgetProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDirectStatusChange(s, 'late')}
+                    aria-pressed={s.attendance === 'late'}
+                    data-fx-sel
                     className={`px-1.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer border shrink-0 ${
                       s.attendance === 'late'
                         ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
@@ -671,6 +699,8 @@ export const AttendanceWidget: React.FC<AttendanceWidgetProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDirectStatusChange(s, 'early')}
+                    aria-pressed={s.attendance === 'early'}
+                    data-fx-sel
                     className={`px-1.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer border shrink-0 ${
                       s.attendance === 'early'
                         ? 'bg-purple-600 text-white border-purple-700 shadow-xs'
@@ -683,6 +713,8 @@ export const AttendanceWidget: React.FC<AttendanceWidgetProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDirectStatusChange(s, 'nurse')}
+                    aria-pressed={s.attendance === 'nurse'}
+                    data-fx-sel
                     className={`px-1.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer border shrink-0 ${
                       s.attendance === 'nurse'
                         ? 'bg-blue-500 text-white border-blue-600 shadow-xs'

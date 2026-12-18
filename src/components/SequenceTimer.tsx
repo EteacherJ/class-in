@@ -42,6 +42,7 @@ import {
   type SeqStage,
 } from '../utils/seqTimer';
 import { WidgetHead } from './WidgetHead';
+import { CountText } from './fx/CountText';
 
 interface Props {
   variant: 'display' | 'widget';
@@ -254,7 +255,7 @@ export const SequenceTimer: React.FC<Props> = ({ variant, onOpenDisplay }) => {
             )}
           </div>
           <div className="sq-hero-time" data-sq-remain>
-            {cur ? fmt(started ? pos.remainMs / 1000 : cur.sec) : '--:--'}
+            {cur ? <CountText value={Math.max(0, Math.round(started ? pos.remainMs / 1000 : cur.sec))} format={fmt} /> : '--:--'}
           </div>
         </>
       )}

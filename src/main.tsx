@@ -11,6 +11,8 @@ import '@fontsource/fredoka/latin-600.css';
 import '@fontsource/jua/latin-400.css';
 import '@fontsource/jua/korean-400.css';
 import './index.css';
+import './styles/fx.css';
+import { initFx } from './utils/fx';
 import { initLargeStore } from './utils/largeStore';
 
 interface ErrorBoundaryProps {
@@ -114,6 +116,8 @@ const isDisplayMode = params.get('mode') === 'display';
 const isMiniMode = params.get('mode') === 'mini';
 const isSeatDrawMode = params.get('mode') === 'seatdraw';
 const initialTab = (params.get('tab') as any) || 'timer';
+
+initFx(); // ✨ 디자인 효과(아이콘 통통·터치 감지·움직임 줄이기)
 
 // 💾 대용량 저장소(IndexedDB)를 먼저 준비한 뒤 화면을 그립니다 (판서·아이디어 노트 동기 읽기 보장)
 initLargeStore()

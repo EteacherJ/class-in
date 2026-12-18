@@ -7,6 +7,8 @@ import React, { useMemo, useState } from 'react';
 import type { Student } from '../types';
 import { HW_KINDS, dueLabel, isActiveToday, missingOf, newTask, toggleDone, updateTask, useHomework, ymd, type HwTask } from '../utils/homeworkStore';
 import { WidgetHead } from './WidgetHead';
+import { CountText } from './fx/CountText';
+import { fxCelebrate } from '../utils/fx';
 
 const defaultDue = () => `${ymd()}T15:00`;
 
@@ -36,6 +38,15 @@ export const HomeworkCheckWidget: React.FC<{ students: Student[]; onShowToast: (
   const doneN = cur ? sorted.filter((s) => cur.done.includes(s.id)).length : 0;
   const total = cur ? sorted.length - cur.excused.filter((id) => sorted.some((s) => s.id === id)).length : 0;
   const pct = total ? Math.round((doneN / total) * 100) : 0;
+  // ✨ 마지막 한 명까지 내면 작은 축하 (같은 과제 안에서 바뀔 때만)
+  const fxDoneRef = React.useRef<HTMLElement>(null);
+  const fxPrev = React.useRef<{ id: string | null; n: number }>({ id: null, n: -1 });
+  React.useEffect(() => {
+    const id = cur?.id ?? null;
+    const before = fxPrev.current;
+    fxPrev.current = { id, n: missing.length };
+    if (id && before.id === id && before.n > 0 && missing.length === 0 && total > 0) fxCelebrate(fxDoneRef.current, 'md');
+  }, [cur?.id, missing.length, total]);
 
   return (
     <section className="wg-shell hw-w w-full h-full p-3.5 sm:p-4 flex flex-col gap-2.5 overflow-hidden text-slate-800 dark:text-slate-100" data-homework-widget>
@@ -100,6 +111,8 @@ export const HomeworkCheckWidget: React.FC<{ students: Student[]; onShowToast: (
                 key={t.id}
                 type="button"
                 onClick={() => setCurId(t.id)}
+                aria-pressed={cur?.id === t.id}
+                data-fx-sel
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border cursor-pointer ${cur?.id === t.id ? 'bg-violet-600 text-white border-violet-600' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}`}
               >
                 {HW_KINDS[t.kind].emoji} {t.title} {m === 0 ? '✓' : `· ${m}`}
@@ -116,8 +129,8 @@ export const HomeworkCheckWidget: React.FC<{ students: Student[]; onShowToast: (
             <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
               <i className="block h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all" style={{ width: `${pct}%` }} />
             </div>
-            <b className="tabular-nums">
-              {doneN}/{total}
+            <b className="tabular-nums" ref={fxDoneRef}>
+              <CountText text={`${doneN}/${total}`} />
             </b>
           </div>
           <div className="flex-1 min-h-0 overflow-auto">
@@ -131,11 +144,12 @@ export const HomeworkCheckWidget: React.FC<{ students: Student[]; onShowToast: (
                     key={s.id}
                     type="button"
                     onPointerDown={() => (pressT = Date.now())}
-                    onClick={() => {
+                    onClick={(e) => {
                       if (Date.now() - pressT > 550) {
                         updateTask(cur.id, (t) => ({ ...t, excused: ex ? t.excused.filter((x) => x !== s.id) : [...t.excused, s.id], done: t.done.filter((x) => x !== s.id) }));
                         return;
                       }
+                      if (!done) fxCelebrate(e.currentTarget, 'sm');
                       toggleDone(cur.id, s.id);
                     }}
                     onContextMenu={(e) => {
@@ -155,7 +169,7 @@ export const HomeworkCheckWidget: React.FC<{ students: Student[]; onShowToast: (
           </div>
           <div className="flex items-center gap-1 flex-wrap text-[11px] shrink-0">
             <span className="font-bold text-rose-600 truncate flex-1 min-w-0">
-              {missing.length ? `아직: ${missing.map((s) => s.name).join(', ')}` : '🎉 모두 냈어요!'}
+              {missing.length ? `아직: ${missing.map((s) => s.name).join(', ')}` : '✅ 🎉 모두 냈어요!'}
             </span>
             <button type="button" onClick={() => updateTask(cur.id, (t) => ({ ...t, done: sorted.map((s) => s.id).filter((id) => !t.excused.includes(id)) }))} className="hw-mini">
               모두 냄
