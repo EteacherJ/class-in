@@ -6495,6 +6495,7 @@ export default function App() {
         {isFixedArea ? (
           <FixedWidgetStage
             ids={widgetOrder.filter(isWidgetActiveOnCanvas)}
+            students={students}
             getTitle={(id) => getWidgetTitle(id).replace(/^📝\s*/, '')}
             getEmoji={getWidgetEmoji}
             renderCard={(id, onFold) => renderWidget(id, { fixed: true, onFold })}

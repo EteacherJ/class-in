@@ -38,6 +38,19 @@ export function NoiseMonitorWidget({ onShowToast, onOpenStudentDisplay }: NoiseM
   const tigerStatus: TigerStatus =
     decibel <= 45 ? 'sleep' : decibel <= 65 ? 'worried' : 'warning';
 
+  // 🧭 아이콘 레일의 '측정 중' 점 표시용
+  useEffect(() => {
+    (window as any).__classinNoiseOn = isListening;
+    window.dispatchEvent(new CustomEvent('classin:noise-state', { detail: isListening }));
+  }, [isListening]);
+  useEffect(
+    () => () => {
+      (window as any).__classinNoiseOn = false;
+      window.dispatchEvent(new CustomEvent('classin:noise-state', { detail: false }));
+    },
+    []
+  );
+
   // 🍡 시끄러워지면 루미가 '쉿' 표정 (20초에 한 번까지), 다시 조용해지면 고마워해요
   const loudRef = useRef<{ on: boolean; at: number }>({ on: false, at: 0 });
   useEffect(() => {

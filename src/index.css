@@ -7424,3 +7424,71 @@ html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led [class*="t
 .lwv-msg { margin: 12px 0 0; font-weight: 700; font-size: clamp(15px, 1.6vw, 19px); line-height: 1.55; word-break: keep-all; }
 .lwv-star { margin-top: 10px; font-weight: 900; font-size: 13px; color: #a16207; }
 @media (prefers-reduced-motion: reduce) { .lwv, .lwv.is-closing { animation-duration: 1ms; } .lwv-end { transition: none; } }
+
+/* =========================================================================
+   🧭 v1.1.74 · 고정 모드 아이콘 레일 + 슬라이드 패널
+   - 평소: 60px 레일에 아이콘만 (제목 숨김) · 그룹은 얇은 선으로만
+   - 올리기·포커스: 아이콘이 엣지 핸들처럼 오른쪽으로 펼쳐지며 제목 (220ms, 아이콘 자리 고정)
+   - 누르기: 선택 고정 + 레일 오른쪽에서 패널이 밀려 나와요 (본문 위에 겹쳐 뜸)
+   - 움직이는 건 clip-path(작은 제목 막대)와 transform(패널)만 → 전자칠판에서도 가벼워요
+   ========================================================================= */
+.cl-fixed { --rail-w: 60px; --rail-ink: #475569; --rail-accent: var(--wg-accent, #6366f1); --rail-accent-bg: var(--wg-accent-bg, #EEF2FF); --rail-accent-ink: var(--wg-accent-ink, #4338ca); }
+.cl-fixed .cl-rail { position: relative; flex: 0 0 var(--rail-w); width: var(--rail-w); min-height: 0; z-index: 2100; }
+/* 스크롤은 레일 안에서만 · 펼친 제목이 잘리지 않게 넓은 투명 칸 (빈 곳은 클릭이 본문으로 통과) */
+.cl-fixed .cl-rail-scroll { position: absolute; top: 0; bottom: 0; left: 0; width: 320px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; pointer-events: none; padding: 2px 0 8px 6px; scrollbar-width: none; }
+.cl-fixed .cl-rail-scroll::-webkit-scrollbar { display: none; }
+.cl-rail-group { display: flex; flex-direction: column; gap: 4px; }
+.cl-rail-sep { display: block; width: 28px; height: 1px; margin: 6px 0 6px 10px; background: rgba(100, 116, 139, .28); }
+.cl-rail-btn { position: relative; z-index: 1; display: block; width: 48px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; color: var(--rail-ink); outline: none; -webkit-tap-highlight-color: transparent; }
+.cl-rail-btn:focus-visible { z-index: 3; }
+.cl-rail-ic { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px; background: rgba(255, 255, 255, .78); box-shadow: 0 1px 2px rgba(15, 23, 42, .06), inset 0 0 0 1px rgba(148, 163, 184, .22); transition: background-color .2s, color .2s, box-shadow .2s; z-index: 2; }
+.cl-rail-svg { width: 22px; height: 22px; }
+.cl-rail-ic i { font-style: normal; font-size: 20px; }
+/* 엣지 핸들: 아이콘 뒤에서 오른쪽으로 펼쳐지는 제목 막대 */
+.cl-rail-label { position: absolute; left: 0; top: 0; height: 48px; display: flex; align-items: center; white-space: nowrap; padding: 0 16px 0 58px; border-radius: 14px; background: #fff; color: #1e293b; font: 800 14px/1 'Pretendard', sans-serif; letter-spacing: -.01em; box-shadow: 0 8px 22px rgba(15, 23, 42, .16), inset 0 0 0 1px rgba(148, 163, 184, .25); clip-path: inset(0 calc(100% - 48px) 0 0 round 14px); opacity: 0; transition: clip-path .22s cubic-bezier(.2, .8, .2, 1), opacity .12s linear .1s; z-index: 1; pointer-events: none; }
+@media (hover: hover) {
+  .cl-rail-btn:hover { z-index: 3; }
+  .cl-rail-btn:hover .cl-rail-label { clip-path: inset(0 0 0 0 round 14px); opacity: 1; transition-delay: 0s, 0s; }
+  .cl-rail-btn:hover .cl-rail-ic { background: #fff; color: var(--rail-accent); }
+}
+.cl-rail-btn:focus-visible .cl-rail-label, .cl-rail-btn.is-sel .cl-rail-label { clip-path: inset(0 0 0 0 round 14px); opacity: 1; transition-delay: 0s, 0s; }
+.cl-rail-btn:focus-visible .cl-rail-ic { box-shadow: 0 0 0 3px rgba(99, 102, 241, .55); }
+/* 선택: 색 + 배경 (제목 막대도 같은 색으로 패널과 이어져요) */
+.cl-rail-btn.is-sel { z-index: 4; }
+.cl-rail-btn.is-sel .cl-rail-ic { background: var(--rail-accent); color: #fff; box-shadow: 0 4px 12px rgba(15, 23, 42, .18); }
+.cl-rail-btn.is-sel .cl-rail-label { background: var(--rail-accent-bg); color: var(--rail-accent-ink); min-width: calc(var(--rail-tab, 200px) + 4px); box-sizing: border-box; border-radius: 14px 0 0 14px; clip-path: inset(-12px -2px -12px 0 round 14px 0 0 14px); box-shadow: 0 8px 22px rgba(15, 23, 42, .12); }
+/* 본문에 펼쳐 둔 위젯: 왼쪽 작은 막대 (알림 점과 헷갈리지 않게) */
+.cl-rail-btn.is-stage .cl-rail-ic { color: var(--rail-accent); box-shadow: inset 3px 0 0 var(--rail-accent), 0 1px 2px rgba(15, 23, 42, .06); }
+/* 알림 점 · 숫자 배지 (확인할 일 · 동작 중일 때만) */
+.cl-rail-badge { position: absolute; top: 2px; left: 36px; z-index: 3; min-width: 11px; height: 11px; border-radius: 999px; border: 2px solid #fff; box-sizing: content-box; pointer-events: none; }
+.cl-rail-badge.is-run { background: #10b981; }
+.cl-rail-badge.is-run::after { content: ''; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid #10b981; animation: cl-rail-ping 1.6s ease-out infinite; }
+.cl-rail-badge.is-soon { background: #f59e0b; }
+.cl-rail-badge.is-todo { background: #ef4444; }
+.cl-rail-badge.has-num { left: 30px; top: -2px; height: 16px; min-width: 16px; padding: 0 4px; font: 900 10px/16px 'Pretendard', sans-serif; color: #fff; text-align: center; box-sizing: border-box; border-width: 0; box-shadow: 0 0 0 2px #fff; }
+@keyframes cl-rail-ping { from { transform: scale(.7); opacity: .9; } to { transform: scale(1.8); opacity: 0; } }
+
+/* 📂 슬라이드 패널: 레일 오른쪽 · 본문 위 겹침 · 그림자 */
+.cl-fixed .cl-rail-panels { position: absolute; z-index: 2050; top: 54px; bottom: 12px; left: calc(16px + var(--rail-tab, 200px)); width: clamp(360px, 30vw, 420px); overflow: hidden; pointer-events: none; padding: 0 18px 18px 0; box-sizing: content-box; }
+.cl-rail-panel { position: absolute; inset: 0 18px 18px 0; display: flex; flex-direction: column; border-radius: 22px; background: #fff; box-shadow: 0 18px 44px rgba(15, 23, 42, .22), 0 2px 6px rgba(15, 23, 42, .08); transform: translateX(-104%); visibility: hidden; content-visibility: hidden; pointer-events: none; transition: transform .24s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .24s; }
+.cl-rail-panel.is-mounted { visibility: visible; content-visibility: visible; transition: transform .24s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+.cl-rail-panel.is-open { transform: none; visibility: visible; content-visibility: visible; pointer-events: auto; transition: transform .24s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+.cl-rail-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 10px 8px 16px; border-bottom: 1px solid rgba(148, 163, 184, .22); background: var(--rail-accent-bg); color: var(--rail-accent-ink); border-radius: 22px 22px 0 0; }
+.cl-rail-panel-head b { font: 900 15px/1.2 'Pretendard', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-rail-panel-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+.cl-rail-tool { display: inline-flex; align-items: center; gap: 2px; height: 32px; min-width: 32px; justify-content: center; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, .3); background: #fff; color: #475569; font: 800 12px 'Pretendard', sans-serif; cursor: pointer; }
+.cl-rail-tool:hover { color: var(--rail-accent); }
+.cl-rail-tool.is-close { width: 36px; padding: 0; }
+.cl-rail-panel-body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; padding: 8px; }
+.cl-rail-panel-body > * { flex: 1 1 auto; min-width: 0; min-height: 0; }
+.cl-rail-panel-body .resize-handle { display: none !important; }
+/* 본문에 펼쳐 둔 위젯을 레일에서 누르면 반짝 */
+.cl-fx-frame.is-flash { animation: cl-frame-flash .9s ease-out; }
+@keyframes cl-frame-flash { 0%, 60% { box-shadow: 0 0 0 4px var(--rail-accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.dark .cl-rail-ic { background: rgba(30, 41, 59, .85); color: #cbd5e1; }
+.dark .cl-rail-label { background: #1e293b; color: #e2e8f0; }
+.dark .cl-rail-panel { background: #0f172a; }
+@media (prefers-reduced-motion: reduce) {
+  .cl-rail-label, .cl-rail-panel, .cl-rail-panel.is-open, .cl-rail-ic { transition: none !important; }
+  .cl-rail-badge.is-run::after { animation: none; }
+}
