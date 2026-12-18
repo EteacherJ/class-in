@@ -1,4 +1,5 @@
 import { fxCelebrate } from './utils/fx';
+import { lumiEvent } from './utils/lumiPlus';
 import SequenceTimer from './components/SequenceTimer';
 import StackResizer from './components/StackResizer';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
@@ -4380,7 +4381,10 @@ export default function App() {
   // Handlers for points
   // 🏆 보조창에 칭찬 점수 알림 보내기
   const announcePraise = (p: { kind: 'team' | 'student'; name: string; delta: number; total: number; reason?: string; icon?: string; id?: number }) => {
-    if (p.delta > 0) fxCelebrate(undefined, 'sm'); // ✨ 칭찬: 누른 자리에서 작은 축하
+    if (p.delta > 0) {
+      fxCelebrate(undefined, 'sm'); // ✨ 칭찬: 누른 자리에서 작은 축하
+      lumiEvent({ type: 'praise', name: p.name, delta: p.delta }); // 🍡 루미 칭찬 말풍선
+    }
     try {
       if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
         const ch = new BroadcastChannel('class_display_sync_channel');
@@ -7613,21 +7617,16 @@ export default function App() {
         isLocked={isScreenLocked}
         onUnlock={() => {
           setIsScreenLocked(false);
-          // 🌅 잠금 해제: 어두운 화면이 밝기를 되찾으며 천천히 선명해져요
+          // 🌅 잠금 해제: 밝기 변화 없이 — 잠금 화면은 위로 밀려 올라가고, 대시보드는 살짝 작았다가 부드럽게 커져요
+          //    (확대 효과는 잠금 화면에서 PIN이 맞는 순간 이미 시작돼요. 여기서는 이어서 마무리만)
           try {
             const html = document.documentElement;
-            html.classList.remove('ci-unlock-fade');
-            void html.offsetWidth;
-            html.classList.add('ci-unlock-fade');
-            window.setTimeout(() => html.classList.remove('ci-unlock-fade'), 2000);
-            // 깜깜한 막을 천천히 걷어 내요 (밝기가 먼저 오르고 → 화면이 선명해짐)
-            const veil = document.querySelector('.ci-unlock-veil');
-            if (veil) {
-              requestAnimationFrame(() => veil.classList.add('is-out'));
-              window.setTimeout(() => veil.remove(), 2000);
+            if (!html.classList.contains('ci-unlock-fade')) {
+              html.classList.add('ci-unlock-fade');
+              window.setTimeout(() => html.classList.remove('ci-unlock-fade'), 1200);
             }
+            document.querySelectorAll('.ci-unlock-veil').forEach((v) => v.remove());
           } catch {}
-          playWidgetCascade(null, 220);
           try {
             localStorage.removeItem('ttime_is_locked');
             localStorage.removeItem('class_dashboard_is_screen_locked');

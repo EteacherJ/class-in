@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { playTimerFinishAlarm } from './audio';
+import { lumiEvent } from './lumiPlus';
 
 export interface LumiTimerState {
   total: number; // 맞춘 시간(초)
@@ -56,6 +57,7 @@ function ensureTicker() {
     if (mem.endAt === null) return ensureTicker();
     if (Date.now() >= mem.endAt) {
       setLumiTimer({ ...mem, left: 0, endAt: null, done: true });
+      lumiEvent({ type: 'timer-end', label: '루미 타이머가' });
       try {
         playTimerFinishAlarm('standard');
       } catch {

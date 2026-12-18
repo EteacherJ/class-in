@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { MochiBody, MochiFace, useMochiTint, cycleMochiTint, setMochiTint, MOCHI_TINTS } from './MochiCharacter';
+import { useLumiOutfit, useLumiPlus, lumiAnnounce, LUMI_PLUS_EVENT, type LumiPlusEvent, type LumiOutfit, daySlot, onceToday, todayMealText, nearestDDay, fill, pickPraise } from '../utils/lumiPlus';
+import { LumiStudioModal } from './LumiStudioModal';
 import {
   Sparkles,
   X,
@@ -101,7 +103,7 @@ const playLumiSfx = (type: 'chatter' | 'dock' | 'magic' | 'pop' = 'chatter') => 
 /* ========================================================================= */
 /* 🌟 1. 살아 움직이는 3D 네온 글로우 AI 캐릭터 '루미' (LumiOrbCharacter)     */
 /* ========================================================================= */
-export type LumiExpression = 'auto' | 'happy' | 'wink' | 'serious' | 'sleepy' | 'excited' | 'surprised' | 'love' | 'shy' | 'proud';
+export type LumiExpression = 'auto' | 'happy' | 'wink' | 'serious' | 'sleepy' | 'excited' | 'surprised' | 'love' | 'shy' | 'proud' | 'shush' | 'dizzy';
 export type LumiWeatherType = 'sun' | 'rain' | 'snow' | 'thunder' | 'cloud';
 export type LumiColorTheme = 'neon-indigo' | 'candy-violet' | 'cyber-cyan' | 'sunset-amber';
 
@@ -144,6 +146,8 @@ interface LumiOrbCharacterProps {
   rumiState?: RumiStateType;
   onClick?: () => void;
   onDoubleClick?: () => void;
+  /** 계절·행사 옷 (비우면 날짜에 맞춰 자동) */
+  outfit?: LumiOutfit;
   className?: string;
 }
 
@@ -159,8 +163,14 @@ export const LumiOrbCharacter: React.FC<LumiOrbCharacterProps> = ({
   rumiState = 'idle',
   onClick,
   onDoubleClick,
+  outfit,
   className = '',
 }) => {
+  const autoOutfit = useLumiOutfit();
+  const wear = outfit ?? autoOutfit;
+  const tapRef = useRef<{ n: number; at: number }>({ n: 0, at: 0 });
+  const [streakMotion, setStreakMotion] = useState<LumiOrbMotion | null>(null);
+  const streakTimer = useRef<number | null>(null);
   const orbRef = useRef<HTMLDivElement | null>(null);
   const [eyeOffset, setEyeOffset] = useState({ x: 0, y: 0 });
   const [isBlinking, setIsBlinking] = useState(false);
@@ -259,11 +269,24 @@ export const LumiOrbCharacter: React.FC<LumiOrbCharacterProps> = ({
     playLumiSfx('pop');
     // 🍡 클릭할 때마다 파스텔 색 변경 + 랜덤 표정 리액션
     cycleMochiTint();
-    const pool: MochiFace[] = ['happy', 'love', 'surprised', 'excited', 'shy', 'wink', 'proud'];
-    setReactionFace((prev) => {
-      const choices = pool.filter((f) => f !== prev);
-      return choices[Math.floor(Math.random() * choices.length)];
-    });
+    // 🍡 연속 클릭: 0.7초 안에 이어서 누르면 횟수가 쌓여요 → 3번 어질어질, 5번 하트 뿅, 8번+ 부끄부끄
+    const now = Date.now();
+    tapRef.current = now - tapRef.current.at < 700 ? { n: tapRef.current.n + 1, at: now } : { n: 1, at: now };
+    const n = tapRef.current.n;
+    const streak: { face: MochiFace; motion: LumiOrbMotion } | null =
+      n >= 8 ? { face: 'shy', motion: 'wiggle' } : n >= 5 ? { face: 'love', motion: 'celebrate' } : n >= 3 ? { face: 'dizzy', motion: 'spin' } : null;
+    if (streak) {
+      setReactionFace(streak.face);
+      setStreakMotion(streak.motion);
+      if (streakTimer.current) window.clearTimeout(streakTimer.current);
+      streakTimer.current = window.setTimeout(() => setStreakMotion(null), 900);
+    } else {
+      const pool: MochiFace[] = ['happy', 'love', 'surprised', 'excited', 'shy', 'wink', 'proud'];
+      setReactionFace((prev) => {
+        const choices = pool.filter((f) => f !== prev);
+        return choices[Math.floor(Math.random() * choices.length)];
+      });
+    }
     if (reactionTimer.current) window.clearTimeout(reactionTimer.current);
     reactionTimer.current = window.setTimeout(() => setReactionFace(null), 2400);
     setTimeout(() => setIsJumping(false), 450);
@@ -291,22 +314,23 @@ export const LumiOrbCharacter: React.FC<LumiOrbCharacterProps> = ({
   const eyeScale = (100 / dim) * 0.75;
 
   // 캐릭터 리액션 모션 클래스 (스핀, 바운스, 위글, 슬립, 떨림, 셀러브레이트, 웨이브, 댄스, 플로트)
+  const shownMotion: LumiOrbMotion = streakMotion ?? effectiveMotion;
   const motionClass =
-    effectiveMotion === 'spin'
+    shownMotion === 'spin'
       ? 'animate-lumi-spin'
-      : effectiveMotion === 'bounce'
+      : shownMotion === 'bounce'
       ? 'animate-lumi-bounce'
-      : effectiveMotion === 'wiggle'
+      : shownMotion === 'wiggle'
       ? 'animate-lumi-wiggle'
-      : effectiveMotion === 'sleep'
+      : shownMotion === 'sleep'
       ? 'animate-lumi-sleep'
-      : effectiveMotion === 'countdown-tremble'
+      : shownMotion === 'countdown-tremble'
       ? 'animate-lumi-tremble'
-      : effectiveMotion === 'celebrate'
+      : shownMotion === 'celebrate'
       ? 'animate-lumi-celebrate'
-      : effectiveMotion === 'wave'
+      : shownMotion === 'wave'
       ? 'animate-wave'
-      : effectiveMotion === 'dance'
+      : shownMotion === 'dance'
       ? 'animate-lumi-dance'
       : 'animate-float';
 
@@ -393,6 +417,9 @@ export const LumiOrbCharacter: React.FC<LumiOrbCharacterProps> = ({
           transform: `translate3d(0, ${isJumping ? '-10px' : '0'}, 0)`,
           transition: 'transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1)',
         }}
+        data-lumi-orb
+        data-lumi-outfit-id={wear}
+        data-lumi-face={face}
         className={`relative flex items-center justify-center cursor-pointer select-none shrink-0 ${motionClass} ${className}`}
         title="AI 비서 루미 • 누를 때마다 색과 표정이 바뀌어요"
       >
@@ -405,7 +432,8 @@ export const LumiOrbCharacter: React.FC<LumiOrbCharacterProps> = ({
           speaking={isSpeaking}
           squish={isJumping}
           glow={glowIntensity}
-          className={`w-full h-full overflow-visible ${effectiveMotion === 'wave' ? 'is-waving' : ''}`}
+          outfit={wear}
+          className={`w-full h-full overflow-visible ${effectiveMotion === 'wave' ? 'is-waving' : ''} ${isJumping ? 'is-hop' : ''}`}
         />
 
         {/* =================================================================== */}
@@ -955,6 +983,135 @@ export const TTiAiAssistant: React.FC<TTiAiAssistantProps> = ({
     window.addEventListener('ttime-lumi-trigger', handleLumiGlobalTrigger);
     return () => window.removeEventListener('ttime-lumi-trigger', handleLumiGlobalTrigger);
   }, [triggerLumiReaction, triggerCharacterNotice]);
+
+  // =========================================================================
+  // 🍡 루미 플러스: 표정 반응 · 말풍선 · 음성 안내 (AI 없음 · 교사 문구)
+  // =========================================================================
+  const [lumiPlus] = useLumiPlus();
+  const lumiPlusRef = useRef(lumiPlus);
+  lumiPlusRef.current = lumiPlus;
+  const [isStudioOpen, setIsStudioOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setIsStudioOpen(true);
+    window.addEventListener('classin:open-lumi-studio', open);
+    return () => window.removeEventListener('classin:open-lumi-studio', open);
+  }, []);
+
+  // 1) 위젯에서 온 사건 → 표정·말풍선 (+ 차임벨·음성)
+  useEffect(() => {
+    const onEvt = (e: Event) => {
+      const ev = (e as CustomEvent<LumiPlusEvent>).detail;
+      if (!ev) return;
+      const P = lumiPlusRef.current;
+      if (ev.type === 'attendance-done') {
+        const msg = '모두 출석했어요! 오늘도 반가워요 🎉';
+        triggerLumiReaction({ message: msg, motion: 'celebrate', expression: 'excited', accessory: 'party-hat', durationMs: 4200, sound: 'magic' });
+        lumiAnnounce(msg);
+      } else if (ev.type === 'timer-end') {
+        const msg = `${ev.label ? ev.label + ' ' : '타이머가 '}끝났어요! ⏰`;
+        triggerLumiReaction({ message: msg, motion: 'bounce', expression: 'surprised', accessory: 'stopwatch', durationMs: 4500, sound: 'pop' });
+        lumiAnnounce(msg, { chime: false });
+      } else if (ev.type === 'noise-loud') {
+        const msg = '쉿! 조금만 조용히 해 볼까요? 🤫';
+        triggerLumiReaction({ message: msg, motion: 'wiggle', expression: 'shush', accessory: 'shh', durationMs: 5000, sound: 'chatter' });
+        lumiAnnounce(msg, { chime: false });
+      } else if (ev.type === 'noise-calm') {
+        triggerLumiReaction({ message: '조용해졌어요. 고마워요! 💚', motion: 'bounce', expression: 'happy', durationMs: 2600, sound: 'pop' });
+      } else if (ev.type === 'praise') {
+        if (!P.bubbles.praise || !(ev.delta === undefined || ev.delta > 0)) return;
+        const msg = pickPraise(ev.name);
+        triggerLumiReaction({ message: msg, motion: 'celebrate', expression: 'love', accessory: 'magic-wand', durationMs: 4200, sound: 'magic' });
+        lumiAnnounce(msg);
+      }
+    };
+    window.addEventListener(LUMI_PLUS_EVENT, onEvt);
+    return () => window.removeEventListener(LUMI_PLUS_EVENT, onEvt);
+  }, [triggerLumiReaction]);
+
+  // 1-b) 수업 타이머·뽀모도로: 돌던 타이머가 0초가 되면 '끝났어요'
+  useEffect(() => {
+    const last: Record<string, { running: boolean; left: number }> = {};
+    const onLive = (e: Event) => {
+      const d = (e as CustomEvent<{ source: string; label: string; running: boolean; secondsLeft: number }>).detail;
+      if (!d) return;
+      const prev = last[d.source];
+      last[d.source] = { running: d.running, left: d.secondsLeft };
+      if (prev && prev.running && prev.left > 0 && prev.left <= 3 && d.secondsLeft <= 0) {
+        window.dispatchEvent(new CustomEvent(LUMI_PLUS_EVENT, { detail: { type: 'timer-end', label: (() => { const c = d.label.charCodeAt(d.label.length - 1); return d.label + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이' : '가'); })() } }));
+      }
+    };
+    window.addEventListener('classin:live-timer', onLive);
+    return () => window.removeEventListener('classin:live-timer', onLive);
+  }, []);
+
+  // 2) 시간대 인사 → 급식 소개 → D-Day 안내 (각각 하루 한 번, 순서대로 천천히)
+  useEffect(() => {
+    let alive = true;
+    const timers: number[] = [];
+    let waitT = 0;
+    const run = () => {
+      if (!alive) return;
+      // 잠금 화면·인트로가 떠 있으면 풀린 뒤에 말해요
+      if (document.querySelector('[data-lock-screen], .intro-splash, [data-intro-splash]')) {
+        window.clearTimeout(waitT);
+        waitT = window.setTimeout(run, 2500);
+        return;
+      }
+      const P = lumiPlusRef.current;
+      const queue: { msg: string; expression: LumiExpression; motion: LumiOrbMotion; accessory?: LumiSpecialAccessory }[] = [];
+      const slot = daySlot();
+      if (P.bubbles.greeting && onceToday(`greet-${slot}`)) queue.push({ msg: P.phrases[slot], expression: 'happy', motion: 'wave' });
+      if (P.bubbles.meal && (slot === 'morning' || slot === 'lunch')) {
+        const menu = todayMealText();
+        if (menu && onceToday('meal')) queue.push({ msg: fill(P.phrases.meal, { 메뉴: menu }), expression: 'excited', motion: 'bounce' });
+      }
+      if (P.bubbles.dday) {
+        const d = nearestDDay();
+        if (d && d.days <= 30 && onceToday('dday')) {
+          queue.push({ msg: fill(P.phrases.dday, { 행사: d.title, 남은날: d.days === 0 ? '오늘 (D-Day)' : `${d.days}일` }), expression: d.days <= 1 ? 'surprised' : 'proud', motion: 'bounce', accessory: 'dday-sign' });
+        }
+      }
+      queue.forEach((q, i) => {
+        timers.push(
+          window.setTimeout(() => {
+            if (!alive) return;
+            triggerLumiReaction({ message: q.msg, motion: q.motion, expression: q.expression, accessory: q.accessory || 'none', durationMs: 4800, sound: i === 0 ? 'magic' : 'pop' });
+            if (i === 0) lumiAnnounce(q.msg);
+          }, 2600 + i * 5600)
+        );
+      });
+    };
+    run();
+    // 시간대가 바뀌면(점심·오후·저녁) 다시 확인
+    const iv = window.setInterval(run, 60000);
+    return () => {
+      alive = false;
+      window.clearTimeout(waitT);
+      timers.forEach((t) => window.clearTimeout(t));
+      window.clearInterval(iv);
+    };
+  }, [triggerLumiReaction]);
+
+  // 3) 떠 있는 루미 누르기: 1번 = 대화창, 2번 = 하단 독, 3번 이상 = 연속 클릭 반응
+  const tapCountRef = useRef(0);
+  const tapTimerRef = useRef<number | null>(null);
+  const handleFloatingTap = () => {
+    if (hasMovedRef.current) return;
+    tapCountRef.current += 1;
+    const n = tapCountRef.current;
+    if (n === 3) triggerLumiReaction({ message: '어지러워요~ 빙글빙글 🌀', motion: 'spin', expression: 'dizzy', durationMs: 2200, sound: 'pop' });
+    else if (n === 5) triggerLumiReaction({ message: '히히, 간지러워요! 💕', motion: 'celebrate', expression: 'love', durationMs: 2400, sound: 'magic' });
+    else if (n === 8) triggerLumiReaction({ message: '그만~ 부끄러워요 🙈', motion: 'wiggle', expression: 'shy', durationMs: 2600, sound: 'chatter' });
+    if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
+    tapTimerRef.current = window.setTimeout(() => {
+      const total = tapCountRef.current;
+      tapCountRef.current = 0;
+      if (total === 1) {
+        setIsOpen(true);
+        playLumiSfx('chatter');
+      } else if (total === 2) handleOrbDoubleClick();
+    }, 380);
+  };
 
   // 전역 알림 커스텀 이벤트 버스 리스너 ('ttime-character-notice')
   useEffect(() => {
@@ -1623,6 +1780,7 @@ export const TTiAiAssistant: React.FC<TTiAiAssistantProps> = ({
 
   return (
     <>
+      {isStudioOpen && <LumiStudioModal onClose={() => setIsStudioOpen(false)} />}
       {/* =================================================================== */}
       {/* 🌟 1. 루미 AI 캐릭터: 자유 플로팅 모드 OR 우측 하단 독킹           */}
       {/* 프로젝터 송출 방지: data-teacher-only="true" 선생님 모니터 전용     */}
@@ -1704,6 +1862,10 @@ export const TTiAiAssistant: React.FC<TTiAiAssistantProps> = ({
               <div
                 onClick={handleOrbSingleClick}
                 onDoubleClick={handleOrbDoubleClick}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setIsStudioOpen(true);
+                }}
                 className="flex items-center gap-2 pl-1.5 pr-4 py-1.5 rounded-full bg-[#141416] hover:bg-black text-white shadow-2xl hover:shadow-[0_8px_25px_rgba(99,102,241,0.35)] border border-white/10 cursor-pointer active:scale-95 transition-all select-none"
                 title="루미 AI 열기 (더블클릭: 자유 플로팅 모드로 꺼내기)"
               >
@@ -1731,6 +1893,11 @@ export const TTiAiAssistant: React.FC<TTiAiAssistantProps> = ({
                 touchAction: 'none',
               }}
               onMouseDown={handleMouseDown}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setIsStudioOpen(true);
+              }}
+              data-lumi-floating
               className="cursor-grab active:cursor-grabbing select-none group/floating"
             >
               {/* 🧞‍♀️ 알라딘 램프 스타일 반응형 말풍선 (플로팅 모드: 캐릭터 머리 위에서 피어오름) */}
@@ -1817,7 +1984,7 @@ export const TTiAiAssistant: React.FC<TTiAiAssistantProps> = ({
 
               <div className="absolute -top-10 left-1/2 -translate-x-1/2 pointer-events-none opacity-0 group-hover/floating:opacity-100 transition-opacity whitespace-nowrap shadow-xl">
                 <div className="bg-slate-900/90 text-white text-[11px] font-semibold px-2.5 py-1 rounded-xl shadow-lg border border-white/10 backdrop-blur-md flex items-center gap-1">
-                  <span>더블클릭: 하단 독킹 📌</span>
+                  <span>누르기: 대화 · 두 번: 하단 독킹 📌 · 오른쪽 클릭: 루미 꾸미기</span>
                 </div>
               </div>
 
@@ -1830,8 +1997,7 @@ export const TTiAiAssistant: React.FC<TTiAiAssistantProps> = ({
                 weatherType={currentWeather}
                 motion={noticeMotion}
                 accessory={specialAccessory}
-                onClick={handleOrbSingleClick}
-                onDoubleClick={handleOrbDoubleClick}
+                onClick={handleFloatingTap}
               />
             </div>
           )}
@@ -2141,6 +2307,23 @@ export const TTiAiAssistant: React.FC<TTiAiAssistantProps> = ({
                 </p>
               </div>
             </div>
+
+            <button
+              type="button"
+              data-open-lumi-studio
+              onClick={() => {
+                setIsSettingsOpen(false);
+                setIsStudioOpen(true);
+              }}
+              className="w-full mb-4 px-3.5 py-3 rounded-2xl bg-gradient-to-r from-pink-50 to-amber-50 dark:from-pink-950/40 dark:to-amber-950/30 border border-pink-200 dark:border-pink-900 text-left flex items-center gap-2.5 cursor-pointer hover:shadow-md transition"
+            >
+              <span className="text-xl" aria-hidden>🧣</span>
+              <span className="flex-1 min-w-0">
+                <b className="block text-xs font-extrabold text-slate-800 dark:text-slate-100">루미 꾸미기 · 말풍선 문구 · 음성 안내</b>
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400">계절 옷, 인사·급식·D-Day·칭찬 문구, 차임벨·음성 켜고 끄기</span>
+              </span>
+              <span className="text-slate-400" aria-hidden>›</span>
+            </button>
 
             <div className="space-y-4 text-xs">
               {/* 1. [외부 API 키 연동] 캔디바 토글 스위치 (메인 환경설정 5단계 단일 키 연동) */}

@@ -20,6 +20,7 @@ import { AttendanceDetailModal, AttendanceDetailSavePayload } from './Attendance
 import { WidgetHead } from './WidgetHead';
 import { CountText } from './fx/CountText';
 import { fxCelebrate } from '../utils/fx';
+import { lumiEvent } from '../utils/lumiPlus';
 
 interface AttendanceWidgetProps {
   students: Student[];
@@ -76,7 +77,10 @@ export const AttendanceWidget: React.FC<AttendanceWidgetProps> = ({
   React.useEffect(() => {
     const before = fxPrevPresent.current;
     fxPrevPresent.current = present;
-    if (before !== null && before < students.length && students.length > 0 && present === students.length) fxCelebrate(fxTotalRef.current, 'md');
+    if (before !== null && before < students.length && students.length > 0 && present === students.length) {
+      fxCelebrate(fxTotalRef.current, 'md');
+      lumiEvent({ type: 'attendance-done', total: students.length }); // 🍡 루미도 기뻐해요
+    }
   }, [present, students.length]);
   const absent = students.filter((s) => s.attendance === 'absent');
   const late = students.filter((s) => s.attendance === 'late');
