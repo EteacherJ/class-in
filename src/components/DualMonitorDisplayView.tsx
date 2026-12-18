@@ -564,6 +564,24 @@ export const RECOMMENDED_DUAL_THEMES: Record<
     subTextColor: 'text-slate-600',
     isLight: true,
   },
+  'soft-liquid': {
+    name: '소프트 리퀴드',
+    shortName: '소프트',
+    icon: '🫧',
+    tag: '부드러운 소프트 UI',
+    desc: '회색 소프트 UI 바탕 + 주황 리퀴드 포인트',
+    badgeBg: 'bg-orange-100 text-orange-900 border-orange-300',
+    bgClass: 'bg-[#E4E7EB] text-slate-900',
+    bgStyle: { backgroundColor: '#E4E7EB', background: 'linear-gradient(160deg, #ECEEF1 0%, #E2E5E9 55%, #DCDFE4 100%)' },
+    previewGradient: 'from-slate-200 via-zinc-200 to-orange-200',
+    headerClass: 'bg-[#E4E7EB] text-slate-900',
+    cardClass: 'bg-[#E4E7EB] text-slate-900',
+    accentClass: 'text-orange-600',
+    timerFontClass: 'text-slate-800 font-black',
+    textColor: 'text-slate-900',
+    subTextColor: 'text-slate-500',
+    isLight: true,
+  },
   'botanical-sage': {
     name: '보태니컬 세이지',
     shortName: '세이지',
@@ -2382,6 +2400,7 @@ export const DualMonitorDisplayView: React.FC<DualMonitorDisplayViewProps> = ({
     'ember-sunset': ['#f97316', '#ef4444', '#f59e0b', '#ec4899', '#d946ef', '#14b8a6', '#eab308', '#fb7185'],
     'cyber-glossy': ['#22d3ee', '#a78bfa', '#f472b6', '#34d399', '#facc15', '#60a5fa', '#fb923c', '#c084fc'],
     'botanical-sage': ['#3f8f5f', '#d97706', '#0ea5e9', '#e11d48', '#7c3aed', '#14b8a6', '#ca8a04', '#65a30d'],
+    'soft-liquid': ['#f26a2e', '#64748b', '#0ea5e9', '#e11d48', '#7c3aed', '#14b8a6', '#ca8a04', '#65a30d'],
   };
   const readUiThemeKey = () => {
     try {

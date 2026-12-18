@@ -645,22 +645,23 @@ export default function App() {
   };
 
   // 🎨 인스타 모던 대시보드 3종 시그니처 컬러 테마 모드 (라벤더 포그 ➔ 엠버 선셋 ➔ 사이버 글로시)
-  const [uiTheme, setUiTheme] = useState<'clean-white' | 'lavender-fog' | 'ember-sunset' | 'cyber-glossy' | 'botanical-sage'>(() => {
+  const [uiTheme, setUiTheme] = useState<'clean-white' | 'lavender-fog' | 'ember-sunset' | 'cyber-glossy' | 'botanical-sage' | 'soft-liquid'>(() => {
     try {
       const saved = localStorage.getItem('ttime_ui_theme');
-      if (saved && ['clean-white', 'lavender-fog', 'ember-sunset', 'cyber-glossy', 'botanical-sage'].includes(saved)) {
+      if (saved && ['clean-white', 'lavender-fog', 'ember-sunset', 'cyber-glossy', 'botanical-sage', 'soft-liquid'].includes(saved)) {
         return saved as any;
       }
-      return 'clean-white';
+      // Class in 2.0: 처음 켜면 소프트 리퀴드
+      return 'soft-liquid';
     } catch {
-      return 'clean-white';
+      return 'soft-liquid';
     }
   });
 
   useEffect(() => {
     if (uiTheme) {
       // 🌿 보태니컬 세이지: 구조는 클린 화이트 규칙을 쓰고, 색만 세이지로 덧입혀요
-      const structural = uiTheme === 'botanical-sage' ? 'clean-white' : uiTheme;
+      const structural = uiTheme === 'botanical-sage' || uiTheme === 'soft-liquid' ? 'clean-white' : uiTheme;
       document.documentElement.setAttribute('data-ui-theme', structural);
       document.documentElement.setAttribute('data-ui-skin', uiTheme);
       document.documentElement.setAttribute('data-theme', structural);
@@ -675,19 +676,23 @@ export default function App() {
       localStorage.setItem('ttime_ui_theme', uiTheme);
       localStorage.setItem('class_dashboard_theme', uiTheme);
     } catch {}
-  }, [uiTheme]);
+    // 🫧 2.0: 위젯 카드 색(config.theme)도 소프트 리퀴드로 맞춰요
+    if (uiTheme === 'soft-liquid' && config.theme !== 'soft-liquid') {
+      updateConfig({ theme: 'soft-liquid' as any, themeMode: 'light' });
+    }
+  }, [uiTheme]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 🔄 설정 모달이나 AI 비서에서 테마 변경 시 App.tsx 즉각 동기화
   useEffect(() => {
     const handleSync = (e?: Event) => {
       try {
         const detail = (e as CustomEvent)?.detail;
-        if (detail && ['clean-white', 'lavender-fog', 'ember-sunset', 'cyber-glossy', 'botanical-sage'].includes(detail)) {
+        if (detail && ['clean-white', 'lavender-fog', 'ember-sunset', 'cyber-glossy', 'botanical-sage', 'soft-liquid'].includes(detail)) {
           setUiTheme(detail as any);
           return;
         }
         const saved = localStorage.getItem('ttime_ui_theme');
-        if (saved && ['clean-white', 'lavender-fog', 'ember-sunset', 'cyber-glossy', 'botanical-sage'].includes(saved)) {
+        if (saved && ['clean-white', 'lavender-fog', 'ember-sunset', 'cyber-glossy', 'botanical-sage', 'soft-liquid'].includes(saved)) {
           setUiTheme(saved as any);
         }
       } catch {}
@@ -702,12 +707,13 @@ export default function App() {
 
   const handleCycleUITheme = () => {
     // 🪻 라벤더 포그 ➔ 🍊 엠버 선셋 ➔ 💎 사이버 글로시 순환 ('기본 테마' 완전 삭제)
-    const themes: Array<'clean-white' | 'lavender-fog' | 'ember-sunset' | 'cyber-glossy' | 'botanical-sage'> = [
+    const themes: Array<'clean-white' | 'lavender-fog' | 'ember-sunset' | 'cyber-glossy' | 'botanical-sage' | 'soft-liquid'> = [
       'clean-white',
       'lavender-fog',
       'ember-sunset',
       'botanical-sage',
       'cyber-glossy',
+      'soft-liquid',
     ];
     const nextIdx = (themes.indexOf(uiTheme) + 1) % themes.length;
     const nextTheme = themes[nextIdx];
@@ -727,7 +733,9 @@ export default function App() {
       'lavender-fog': '🪻 라벤더 포그 (Modern Lavender & Matte Black Dock)',
       'ember-sunset': '🍊 엠버 선셋 (Warm Cream & Terracotta Orange)',
       'cyber-glossy': '💎 사이버 글로시 (Deep Dark Glassmorphism)',
-    };
+      'botanical-sage': '🌿 보태니컬 세이지',
+      'soft-liquid': '🫧 소프트 리퀴드 (Soft UI · Liquid Orange)',
+    } as Record<string, string>;
     showToast(`✨ 대시보드 테마가 [${names[nextTheme]}]로 전환되었습니다.`);
   };
 

@@ -12,6 +12,7 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 // 🎨 대시보드 4대 시그니처 정예 테마 프리셋 & 하위 호환
 export type DashboardTheme = 
   | 'clean-white'     // 🤍 클린 화이트 (기본)
+  | 'soft-liquid'     // 🫧 소프트 리퀴드 (Class in 2.0 · 소프트 UI + 주황)
   | 'glass-aurora'    // 글래스모피즘 2.0 (프로스티드 오로라)
   | 'class-basic'     // 스쿨 베이직 (활기찬 옐로우 & 스카이)
   | 'cozy-latte'      // 코지 웜 & 라떼 (소프트 피치 & 우드)

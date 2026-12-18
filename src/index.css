@@ -6911,3 +6911,89 @@ html[data-ui-skin="cyber-glossy"], html.dark { --wg-accent: #38BDF8; --wg-accent
 .tape-tools button { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 12.5px; font-weight: 800; color: #fff; cursor: pointer; }
 .tape-tools button:hover { background: rgba(255, 255, 255, .14); }
 .tape-tools button.is-del { color: #fda4af; }
+
+/* =========================================================================
+   🫧 Class in 2.0 — 소프트 리퀴드 (Soft UI · Liquid Orange)
+   회색 한 장 위에 카드가 살짝 솟아오른 뉴모피즘 + 주황 리퀴드 포인트
+   ========================================================================= */
+html[data-ui-skin="soft-liquid"] {
+  --sl-bg: #E4E7EB;
+  --sl-bg-2: #DDE1E6;
+  --sl-ink: #23262B;
+  --sl-sub: #6B7280;
+  --sl-hi: rgba(255, 255, 255, 0.92);
+  --sl-lo: rgba(163, 171, 183, 0.55);
+  --sl-raise: 9px 9px 22px var(--sl-lo), -9px -9px 22px var(--sl-hi);
+  --sl-raise-sm: 5px 5px 12px var(--sl-lo), -5px -5px 12px var(--sl-hi);
+  --sl-press: inset 4px 4px 10px var(--sl-lo), inset -4px -4px 10px var(--sl-hi);
+  --sl-orange: #F26A2E;
+  --sl-orange-grad: linear-gradient(135deg, #FF9A5C 0%, #F26A2E 55%, #E4561E 100%);
+  --sl-orange-glow: 0 10px 24px rgba(242, 106, 46, 0.35), inset 0 2px 6px rgba(255, 255, 255, 0.35), inset 0 -4px 10px rgba(180, 60, 10, 0.25);
+  --brand-indigo: #F26A2E;
+  --wg-accent: #F26A2E; --wg-accent-ink: #9A3412; --wg-accent-bg: rgba(242, 106, 46, .12);
+  --cl-glass-a: rgba(255, 170, 120, 0.9); --cl-glass-b: rgba(242, 106, 46, 0.85); --cl-glass-line: rgba(255, 255, 255, 0.6); --cl-glass-shadow: rgba(242, 106, 46, 0.28);
+  --cl-panel-a: #3A3F47; --cl-panel-b: #2B2F36; --cl-panel-deep: #1F2227; --cl-panel-line: rgba(255, 255, 255, 0.14); --cl-panel-shadow: rgba(30, 34, 40, 0.3); --cl-panel-accent: #FFB07C;
+  --cl-tabbar: rgba(228, 231, 235, 0.9); --cl-tabbar-line: rgba(163, 171, 183, 0.4); --cl-tab-ink: #3A3F47; --cl-tab-on-ink: #E4561E;
+}
+html:not(.dark)[data-ui-skin="soft-liquid"] body, html:not(.dark)[data-ui-skin="soft-liquid"] #root { background-color: var(--sl-bg); color: var(--sl-ink); }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root.has-theme-bg::before { background-image: radial-gradient(circle at 18% 12%, rgba(255,255,255,.7) 0%, transparent 42%), radial-gradient(circle at 86% 88%, rgba(200,206,214,.55) 0%, transparent 46%), linear-gradient(160deg, #ECEEF1 0%, #E3E6EA 55%, #DCDFE4 100%) !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root.has-theme-bg #main-canvas-container#main-canvas-container { background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] ::selection { background: rgba(242, 106, 46, 0.25); }
+html.ci-seamless:not(.dark)[data-ui-skin='soft-liquid'] { --shell-bg: var(--sl-bg); --shell-ring: transparent; --shell-shadow: var(--sl-raise); --seam-card-shadow: var(--sl-raise); --seam-card-shadow-hover: 12px 12px 28px var(--sl-lo), -12px -12px 28px var(--sl-hi); --rz-c: 242, 106, 46; }
+html[data-ui-skin="soft-liquid"] .cl-fixed { --fx-bg: var(--sl-bg); --fx-ink: #3A3F47; --fx-line: transparent; --fx-shadow: transparent; --fx-tool: #F26A2E;
+  --fx-on-bg: var(--sl-orange-grad); --fx-on-ink: #fff; --fx-ring: #F26A2E; --fx-glow: rgba(242, 106, 46, .45); }
+
+/* 위젯 카드: 바탕과 같은 회색으로 솟아오르게 */
+html:not(.dark)[data-ui-skin="soft-liquid"] [data-widget-card-id] {
+  background: var(--sl-bg) !important; background-image: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  border: 0 !important; border-radius: 30px !important; box-shadow: var(--sl-raise) !important; color: var(--sl-ink);
+}
+html:not(.dark)[data-ui-skin="soft-liquid"] [data-widget-card-id]::before,
+html:not(.dark)[data-ui-skin="soft-liquid"] [data-widget-card-id]::after { display: none !important; }
+
+/* 카드 위 손잡이 줄: 줄 대신 가운데 작은 알약 */
+html[data-ui-skin="soft-liquid"] .sl-stripe { background: transparent !important; }
+html[data-ui-skin="soft-liquid"] .sl-stripe::after { content: ''; width: 44px; height: 5px; border-radius: 999px; background: #C9CED6; box-shadow: inset 1px 1px 2px rgba(150,158,170,.6), inset -1px -1px 2px rgba(255,255,255,.8); }
+
+/* 안쪽 흰 상자 · 칩 → 같은 회색에서 살짝 솟은 조각 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80, .bg-white\/70, .bg-white\/60, .bg-slate-50, .bg-slate-50\/80, .bg-gray-50, .bg-\[\#F8FAFC\], .bg-\[\#F4F5F7\]):not([data-widget-card-id]):not(.cl-more-menu):not(.sp-modal) {
+  background-color: var(--sl-bg) !important; background-image: none !important;
+}
+html:not(.dark)[data-ui-skin="soft-liquid"] [data-widget-card-id] :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80, .bg-slate-50, .bg-gray-50):is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-3xl) {
+  box-shadow: var(--sl-raise-sm) !important; border-color: transparent !important;
+}
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root :is(.border-slate-100, .border-slate-200, .border-slate-200\/80, .border-slate-100\/80, .border-gray-100, .border-gray-200, .border-\[\#ECEDF0\]) { border-color: rgba(190, 196, 205, .45) !important; }
+
+/* 공통 머리 · 버튼 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-head { border-bottom: 0; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-ic { background: var(--sl-bg); color: var(--sl-orange); box-shadow: var(--sl-raise-sm); border-radius: 12px; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-btn { background: var(--sl-bg); border: 0; box-shadow: var(--sl-raise-sm); border-radius: 999px; color: #3A3F47; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-btn:active { box-shadow: var(--sl-press); }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-btn.is-primary { background: var(--sl-orange-grad); color: #fff; box-shadow: var(--sl-orange-glow); }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-seg { background: var(--sl-bg); box-shadow: var(--sl-press); border-radius: 999px; padding: 3px; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-seg > button { border-radius: 999px; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-seg > button.is-on { background: var(--sl-bg); color: #E4561E; box-shadow: var(--sl-raise-sm); }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-more-btn { box-shadow: var(--sl-raise-sm); border-radius: 999px; background: var(--sl-bg); }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-stat { background: var(--sl-bg); box-shadow: var(--sl-press); border-radius: 16px; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-progress { background: var(--sl-bg); box-shadow: var(--sl-press); height: 10px; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-progress i { background: var(--sl-orange-grad); box-shadow: 0 0 10px rgba(242, 106, 46, .45); }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-badge.is-accent { background: rgba(242, 106, 46, .14); color: #C2410C; }
+
+/* 강조 단추: 파랑·남색 채움 → 주황 리퀴드 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root :is(.bg-indigo-600, .bg-blue-600, .bg-\[\#2563EB\], .bg-\[\#5B44F2\], .bg-\[\#7457F5\], .bg-violet-600):not([data-widget-card-id]) {
+  background: var(--sl-orange-grad) !important; box-shadow: var(--sl-orange-glow) !important; border-color: transparent !important; color: #fff !important;
+}
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root :is(.text-indigo-600, .text-blue-600, .text-\[\#2563EB\]) { color: #E4561E !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root :is(.bg-indigo-50, .bg-blue-50, .bg-\[\#EEF2FF\]) { background-color: rgba(242, 106, 46, .1) !important; }
+
+/* 고정 모드 왼쪽 목록: 눌린 홈 + 켜지면 솟은 조각 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-fixed .cl-fx-bar { background: var(--sl-bg) !important; border: 0 !important; box-shadow: var(--sl-raise-sm) !important; border-radius: 16px; color: #4B5160; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-fixed .cl-fx-bar:hover { background: var(--sl-bg) !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-fixed .cl-fx-bar.is-on { box-shadow: var(--sl-press), inset 4px 0 0 var(--sl-orange) !important; color: #C2410C; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-fx-eye { color: var(--sl-orange); }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-fx-group { color: #9AA1AC; }
+
+/* 하단 독: 어두운 알약 대신 솟은 회색 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dock { background: var(--sl-bg) !important; box-shadow: var(--sl-raise) !important; border: 0 !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dock [data-dock-btn] { color: #4B5160 !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dock [data-dock-btn]:hover { background: rgba(242, 106, 46, .1) !important; color: #E4561E !important; }

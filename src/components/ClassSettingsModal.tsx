@@ -1275,7 +1275,7 @@ export const ClassSettingsModal: React.FC<ClassSettingsModalProps> = ({
     label: string;
     desc: string;
     colors: [string, string, string]; // [배경색, 헤더색, 포인트색]
-    uiTheme: 'clean-white' | 'lavender-fog' | 'ember-sunset' | 'cyber-glossy' | 'botanical-sage';
+    uiTheme: 'clean-white' | 'lavender-fog' | 'ember-sunset' | 'cyber-glossy' | 'botanical-sage' | 'soft-liquid';
   }
 
   const themes: ThemeOption[] = [
@@ -1306,6 +1306,13 @@ export const ClassSettingsModal: React.FC<ClassSettingsModalProps> = ({
       desc: '세이지 그린 잎사귀 바탕 + 포레스트 그린 포인트 (눈이 편해요)',
       colors: ['bg-[#E7F0E9]', 'bg-[#23392C]', 'bg-[#3F8F5F]'],
       uiTheme: 'botanical-sage',
+    },
+    {
+      id: 'soft-liquid',
+      label: '🫧 소프트 리퀴드',
+      desc: '부드러운 회색 소프트 UI + 주황 리퀴드 포인트 (Class in 2.0)',
+      colors: ['bg-[#E4E7EB]', 'bg-[#2B2F36]', 'bg-[#F26A2E]'],
+      uiTheme: 'soft-liquid',
     },
     {
       id: 'cyber-glossy',
