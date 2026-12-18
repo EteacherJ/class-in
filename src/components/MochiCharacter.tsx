@@ -1,4 +1,5 @@
 import React, { useId, useSyncExternalStore } from 'react';
+import type { LumiOutfit } from '../utils/lumiPlus';
 
 /**
  * ============================================================================
@@ -19,7 +20,9 @@ export type MochiFace =
   | 'surprised'
   | 'love'
   | 'shy'
-  | 'proud';
+  | 'proud'
+  | 'shush'
+  | 'dizzy';
 
 export interface MochiTint {
   id: string;
@@ -85,6 +88,8 @@ interface MochiBodyProps {
   speaking?: boolean;
   squish?: boolean;
   glow?: 'low' | 'med' | 'high';
+  /** 계절·행사 옷차림 */
+  outfit?: LumiOutfit;
   className?: string;
 }
 
@@ -131,6 +136,24 @@ const Eyes: React.FC<{ face: MochiFace; blinking?: boolean; blush: string }> = (
       );
     case 'sleepy':
       return <>{[L, R].map(closedDown)}</>;
+    case 'shush':
+      // 🤫 조용히: 한쪽 눈 찡긋 + 반대쪽 눈썹 살짝
+      return (
+        <>
+          {closedDown(L)}
+          {dotEye(R)}
+          <path d={`M${R - 5} ${Y - 9} Q${R} ${Y - 11} ${R + 5} ${Y - 9}`} {...stroke} strokeWidth={2.4} />
+        </>
+      );
+    case 'dizzy':
+      // 🌀 어지러워: 소용돌이 눈
+      return (
+        <>
+          {[L, R].map((cx) => (
+            <path key={cx} d={`M${cx} ${Y} m-1 0 a1 1 0 1 1 2 0 a2.5 2.5 0 1 1 -5 0 a4 4 0 1 1 8 0`} {...stroke} strokeWidth={2.2} />
+          ))}
+        </>
+      );
     case 'excited':
       return (
         <>
@@ -213,6 +236,10 @@ const Mouth: React.FC<{ face: MochiFace; speaking?: boolean }> = ({ face, speaki
       return <path d={`M45 ${Y + 1} L55 ${Y + 1}`} {...s} />;
     case 'sleepy':
       return <ellipse cx={50} cy={Y + 1.5} rx={2.2} ry={2.6} fill="none" stroke={INK} strokeWidth={2.2} />;
+    case 'shush':
+      return <ellipse cx={50} cy={Y + 1.5} rx={2.4} ry={2} fill="#7A2E43" />;
+    case 'dizzy':
+      return <path d={`M44 ${Y + 2} q1.5 -2.5 3 0 t3 0 t3 0 t3 0`} {...s} strokeWidth={2.2} />;
     case 'shy':
       return <path d={`M44 ${Y + 1} q2 -2.4 4 0 t4 0 t4 0`} {...s} strokeWidth={2.2} />;
     case 'proud':
@@ -223,7 +250,67 @@ const Mouth: React.FC<{ face: MochiFace; speaking?: boolean }> = ({ face, speaki
   }
 };
 
-export const MochiBody: React.FC<MochiBodyProps> = ({ face, tint, eye = { x: 0, y: 0 }, blinking, speaking, squish, glow = 'med', className = '' }) => {
+/** 🧣 계절·행사 옷 (몸과 같은 100×100 좌표) */
+const MochiOutfit: React.FC<{ outfit: LumiOutfit }> = ({ outfit }) => {
+  switch (outfit) {
+    case 'scarf':
+      return (
+        <g data-lumi-outfit="scarf">
+          <path d="M14 74 C30 84 70 84 86 74 L87 81 C70 91 30 91 13 81 Z" fill="#E24B5B" />
+          <path d="M22 78 L24 85 M34 81 L35 88 M46 82 L46 89 M58 82 L57 89 M70 80 L69 87 M80 77 L78 84" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
+          <path d="M66 82 L72 99 L80 96 L73 80 Z" fill="#C93A4B" />
+          <path d="M71 97 l1 4 M75 96 l1.4 4 M78.5 95 l1.6 3.6" stroke="#C93A4B" strokeWidth="1.8" strokeLinecap="round" />
+        </g>
+      );
+    case 'santa':
+      return (
+        <g data-lumi-outfit="santa">
+          <path d="M24 27 C32 6 58 -2 76 10 C82 14 84 20 82 25 Z" fill="#E0313F" />
+          <path d="M70 8 C80 10 88 18 86 30" fill="none" stroke="#E0313F" strokeWidth="7" strokeLinecap="round" />
+          <circle cx="86" cy="32" r="6" fill="#fff" stroke="rgba(120,110,140,0.25)" />
+          <rect x="18" y="22" width="68" height="10" rx="5" fill="#fff" stroke="rgba(120,110,140,0.25)" />
+        </g>
+      );
+    case 'headband':
+      return (
+        <g data-lumi-outfit="headband">
+          <path d="M14 38 C30 27 70 27 86 38 L85 45 C70 35 30 35 15 45 Z" fill="#fff" stroke="#E0313F" strokeWidth="1.2" />
+          <circle cx="50" cy="35.5" r="4.6" fill="#E0313F" />
+          <path d="M85 40 L97 35 L95 43 Z M85 43 L96 48 L91 51 Z" fill="#fff" stroke="#E0313F" strokeWidth="1.1" strokeLinejoin="round" />
+        </g>
+      );
+    case 'blossom':
+      return (
+        <g data-lumi-outfit="blossom" transform="translate(72 24)">
+          {[0, 72, 144, 216, 288].map((a) => (
+            <ellipse key={a} cx="0" cy="-5.5" rx="4" ry="5.6" fill="#FFB7D0" stroke="#F48FB1" strokeWidth="0.8" transform={`rotate(${a})`} />
+          ))}
+          <circle r="2.6" fill="#FFD54F" />
+        </g>
+      );
+    case 'sunhat':
+      return (
+        <g data-lumi-outfit="sunhat">
+          <ellipse cx="50" cy="24" rx="40" ry="8" fill="#F3D27A" stroke="#C9A24C" strokeWidth="1" />
+          <path d="M30 23 C31 8 69 8 70 23 Z" fill="#F7DC8F" stroke="#C9A24C" strokeWidth="1" />
+          <path d="M30.5 20 C40 22.5 60 22.5 69.5 20 L70 23 C60 25.6 40 25.6 30 23 Z" fill="#5BA8E0" />
+        </g>
+      );
+    case 'pumpkin':
+      return (
+        <g data-lumi-outfit="pumpkin" transform="translate(50 15)">
+          <ellipse cx="-6" cy="0" rx="8" ry="7.5" fill="#FF9A2E" />
+          <ellipse cx="6" cy="0" rx="8" ry="7.5" fill="#FF9A2E" />
+          <ellipse cx="0" cy="0" rx="7" ry="8" fill="#FFAD4D" stroke="#E07B16" strokeWidth="0.8" />
+          <path d="M0 -8 q1 -5 4 -6" stroke="#4E7A2E" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    default:
+      return null;
+  }
+};
+
+export const MochiBody: React.FC<MochiBodyProps> = ({ face, tint, eye = { x: 0, y: 0 }, blinking, speaking, squish, glow = 'med', outfit = 'none', className = '' }) => {
   const uid = useId().replace(/:/g, '');
   const glowOpacity = glow === 'low' ? 0.35 : glow === 'high' ? 0.9 : 0.6;
   const blushBig = face === 'shy' || face === 'love';
@@ -276,6 +363,16 @@ export const MochiBody: React.FC<MochiBodyProps> = ({ face, tint, eye = { x: 0, 
         {/* 작은 손 (몸에 붙은 동그라미) */}
         <ellipse cx="17" cy="76" rx="6" ry="4.6" fill={tint.light} stroke="rgba(120,110,140,0.22)" strokeWidth="1" className="lumi-mochi-hand-l" />
         <ellipse cx="83" cy="76" rx="6" ry="4.6" fill={tint.light} stroke="rgba(120,110,140,0.22)" strokeWidth="1" className="lumi-mochi-hand-r" />
+
+        {/* 🤫 조용히: 손가락을 입에 */}
+        {face === 'shush' && (
+          <g className="lumi-mochi-shush">
+            <rect x="53.5" y="58" width="5.6" height="15" rx="2.8" fill={tint.light} stroke="rgba(120,110,140,0.45)" strokeWidth="1" />
+            <ellipse cx="57" cy="77" rx="6.4" ry="5" fill={tint.light} stroke="rgba(120,110,140,0.35)" strokeWidth="1" />
+          </g>
+        )}
+
+        <MochiOutfit outfit={outfit} />
       </g>
     </svg>
   );

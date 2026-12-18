@@ -43,6 +43,7 @@ import {
 } from '../utils/seqTimer';
 import { WidgetHead } from './WidgetHead';
 import { CountText } from './fx/CountText';
+import { lumiEvent } from '../utils/lumiPlus';
 
 interface Props {
   variant: 'display' | 'widget';
@@ -144,6 +145,7 @@ export const SequenceTimer: React.FC<Props> = ({ variant, onOpenDisplay }) => {
       if (!fired.current.has(k)) {
         fired.current.add(k);
         say('모든 단계 끝! 정말 수고했어요 🎉');
+        lumiEvent({ type: 'timer-end', label: '순차 타이머가' });
         if (canPlay()) playTimerSound(alertCfg.endSound === 'mute' ? 'fanfare' : alertCfg.endSound, vol, 2);
       }
       return;

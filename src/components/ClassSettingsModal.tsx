@@ -3832,6 +3832,20 @@ export const ClassSettingsModal: React.FC<ClassSettingsModalProps> = ({
                 <span>5단계: 학급 보안 잠금, 개인 구글 드라이브 연동 및 기능 로드맵</span>
               </h4>
 
+              {/* 🧣 루미 꾸미기 (말풍선 문구 · 계절 옷 · 차임벨·음성) */}
+              <button
+                type="button"
+                data-settings-lumi-studio
+                onClick={() => window.dispatchEvent(new Event('classin:open-lumi-studio'))}
+                className="w-full flex items-center justify-between gap-3 p-3.5 bg-gradient-to-r from-amber-50 via-pink-50 to-rose-50 rounded-2xl border border-pink-200 cursor-pointer text-left hover:shadow-md transition"
+              >
+                <div>
+                  <div className="font-black text-xs text-slate-900">🧣 루미 꾸미기 · 말풍선 문구 · 음성 안내</div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">계절·행사 옷, 인사·급식·D-Day·칭찬 문구, 차임벨·음성 안내를 정해요.</p>
+                </div>
+                <span className="text-slate-400 font-black" aria-hidden>›</span>
+              </button>
+
               {/* 0. 시작 인트로 → 잠금화면 */}
               <label className="flex items-center justify-between gap-3 p-3.5 bg-gradient-to-r from-pink-50 via-violet-50 to-sky-50 rounded-2xl border border-violet-200 cursor-pointer">
                 <div>

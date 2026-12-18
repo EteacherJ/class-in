@@ -247,13 +247,13 @@ export const GlossyLockScreen: React.FC<GlossyLockScreenProps> = ({
         localStorage.removeItem('class_dashboard_is_screen_locked');
       } catch {}
 
-      // 🌑 잠금 화면이 올라가는 동안 뒤 화면은 깜깜하게 (해제되면 밝아지며 나타나요)
+      // 🌅 밝기 변화 없이: 잠금 화면이 위로 밀려 올라가는 동안, 뒤의 대시보드는 부드럽게 커지며 나타나요
       try {
-        document.querySelectorAll('.ci-unlock-veil').forEach((v) => v.remove());
-        const veil = document.createElement('div');
-        veil.className = 'ci-unlock-veil';
-        document.body.appendChild(veil);
-        window.setTimeout(() => veil.remove(), 4500);
+        const html = document.documentElement;
+        html.classList.remove('ci-unlock-fade');
+        void html.offsetWidth;
+        html.classList.add('ci-unlock-fade');
+        window.setTimeout(() => html.classList.remove('ci-unlock-fade'), 1300);
       } catch {}
 
       setTimeout(() => {

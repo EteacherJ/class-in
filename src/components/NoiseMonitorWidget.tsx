@@ -3,6 +3,7 @@ import { Volume2, VolumeX, Mic, Maximize2 } from 'lucide-react';
 import { useNoiseMonitor } from '../utils/mic';
 import { TigerStatusCharacter, TigerStatus } from './TigerStatusCharacter';
 import { WidgetHead } from './WidgetHead';
+import { lumiEvent } from '../utils/lumiPlus';
 
 interface NoiseMonitorWidgetProps {
   onShowToast: (msg: string) => void;
@@ -36,6 +37,23 @@ export function NoiseMonitorWidget({ onShowToast, onOpenStudentDisplay }: NoiseM
   // - 소란/경고 (66dB 초과): 'warning' (눈을 번쩍 뜨고 깜짝 놀라며 경고하는 표정)
   const tigerStatus: TigerStatus =
     decibel <= 45 ? 'sleep' : decibel <= 65 ? 'worried' : 'warning';
+
+  // 🍡 시끄러워지면 루미가 '쉿' 표정 (20초에 한 번까지), 다시 조용해지면 고마워해요
+  const loudRef = useRef<{ on: boolean; at: number }>({ on: false, at: 0 });
+  useEffect(() => {
+    if (!isListening) return;
+    const r = loudRef.current;
+    if (tigerStatus === 'warning' && !r.on) {
+      r.on = true;
+      if (Date.now() - r.at > 20000) {
+        r.at = Date.now();
+        lumiEvent({ type: 'noise-loud' });
+      }
+    } else if (tigerStatus === 'sleep' && r.on) {
+      r.on = false;
+      lumiEvent({ type: 'noise-calm' });
+    }
+  }, [tigerStatus, isListening]);
 
   // 실시간 측정 데시벨을 보조 모니터(DualMonitorDisplayView)로 브로드캐스트 동기화 (100ms 쓰로틀링 적용으로 렉 원천 차단)
   const lastBroadcastRef = useRef<number>(0);
