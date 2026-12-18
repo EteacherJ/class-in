@@ -574,7 +574,7 @@ let isQuitting = false;
 app.on('before-quit', () => {
   isQuitting = true;
 });
-const MINI_SIZE = { width: 132, height: 150 };
+const MINI_SIZE = { width: 270, height: 170 };
 const miniPosPath = () => path.join(app.getPath('userData'), 'mini-pos.json');
 function readMiniPos() {
   try {
@@ -1131,6 +1131,14 @@ ipcMain.handle('main-drag-end', async (event, opts) => {
   win.focus();
   const displays = screen.getAllDisplays();
   return { ok: true, index: Math.max(0, displays.findIndex((d) => d.id === target.id)), count: displays.length, moved: target.id !== st.from.id };
+});
+
+// ✕ 대시보드 상단 '창 종료' 버튼 (확인 창은 화면에서 먼저 물어봐요) — 이 창만 닫아요
+ipcMain.handle('main-close-window', (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || win.isDestroyed()) return { ok: false };
+  win.close();
+  return { ok: true };
 });
 
 ipcMain.handle('main-next-display', async (event) => {

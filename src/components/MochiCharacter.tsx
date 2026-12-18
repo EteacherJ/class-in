@@ -95,16 +95,16 @@ interface MochiBodyProps {
 
 /** 표정별 눈 */
 const Eyes: React.FC<{ face: MochiFace; blinking?: boolean; blush: string }> = ({ face, blinking, blush }) => {
-  const L = 36;
-  const R = 63;
-  const Y = 51;
+  const L = 38;
+  const R = 62;
+  const Y = 55;
   const stroke = { stroke: INK, strokeWidth: 3.2, strokeLinecap: 'round' as const, fill: 'none' };
 
   const dotEye = (cx: number, big = false) => (
     <g key={cx}>
-      <ellipse cx={cx} cy={Y} rx={big ? 5 : 4.1} ry={big ? 6.6 : 5.6} fill={INK} />
-      <circle cx={cx + 1.6} cy={Y - 2.2} r={big ? 2 : 1.6} fill="#fff" />
-      <circle cx={cx - 1.4} cy={Y + 2.2} r={0.8} fill="#fff" opacity={0.8} />
+      <ellipse cx={cx} cy={Y} rx={big ? 4.4 : 3.5} ry={big ? 5.6 : 4.6} fill={INK} />
+      <circle cx={cx + 1.2} cy={Y - 1.8} r={big ? 1.6 : 1.25} fill="#fff" />
+      <circle cx={cx - 1.1} cy={Y + 1.9} r={0.6} fill="#fff" opacity={0.8} />
     </g>
   );
   const closedSmile = (cx: number) => <path key={cx} d={`M${cx - 5} ${Y + 1.5} Q${cx} ${Y - 5} ${cx + 5} ${Y + 1.5}`} {...stroke} />;
@@ -210,7 +210,7 @@ const Eyes: React.FC<{ face: MochiFace; blinking?: boolean; blush: string }> = (
 
 /** 표정별 입 */
 const Mouth: React.FC<{ face: MochiFace; speaking?: boolean }> = ({ face, speaking }) => {
-  const Y = 60;
+  const Y = 61;
   const s = { stroke: INK, strokeWidth: 2.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   if (speaking) {
     return (
@@ -246,42 +246,71 @@ const Mouth: React.FC<{ face: MochiFace; speaking?: boolean }> = ({ face, speaki
     case 'wink':
       return <path d={`M43.5 ${Y - 0.5} Q46.75 ${Y + 4} 50 ${Y} Q53.25 ${Y + 4} 56.5 ${Y - 0.5}`} {...s} />;
     default:
-      return <path d={`M45 ${Y} Q47.5 ${Y + 3.4} 50 ${Y} Q52.5 ${Y + 3.4} 55 ${Y}`} {...s} />;
+      return <path d={`M46.4 ${Y} Q48.2 ${Y + 2.6} 50 ${Y} Q51.8 ${Y + 2.6} 53.6 ${Y}`} {...s} strokeWidth={2.2} />;
   }
 };
 
 /** 🧣 계절·행사 옷 (몸과 같은 100×100 좌표) — 첨부 시안의 봄·여름·가을·겨울 복장 */
 const MINT = '#9ED9C3';
 const MINT_D = '#6FBF9F';
+/** 목을 두껍게 감싼 목도리 + 길게 늘어진 끝 + 술 (볼은 가리지 않아요) */
 const Scarf: React.FC<{ c: string; d: string }> = ({ c, d }) => (
   <g>
-    <path d="M13 60 C30 71 70 71 87 60 L88 69 C70 81 30 81 12 69 Z" fill={c} stroke={d} strokeWidth="1" />
-    <path d="M20 66 l1 6 M30 70 l.5 6 M42 72 v6 M54 72 v6 M66 70 l-.5 6 M78 66 l-1 6" stroke={d} strokeWidth="1.1" strokeLinecap="round" opacity=".55" />
-    <path d="M20 70 L16 92 L26 93 L29 73 Z" fill={c} stroke={d} strokeWidth="1" />
-    <path d="M17 92 l-.5 4 M20 93 l-.3 4 M23 93 v4 M26 93 l.3 4" stroke={d} strokeWidth="1.6" strokeLinecap="round" />
+    {/* 늘어진 끝 (몸 앞 왼쪽) */}
+    <path d="M22 74 C20 82 18 90 17 97 L28 98 C29 90 31 82 33 76 Z" fill={c} stroke={d} strokeWidth="1" />
+    <path d="M18.5 97.5 l-.6 4.5 M21.5 98 l-.3 4.5 M24.5 98 v4.5 M27.5 98 l.3 4.5" stroke={d} strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M19.5 86 h10 M18.8 91 h10" stroke={d} strokeWidth=".9" opacity=".5" />
+    {/* 두꺼운 감은 부분 */}
+    <path d="M10.5 66 C28 75 72 75 89.5 66 C91 70 91 75 90 79 C72 89 28 89 10 79 C9 75 9 70 10.5 66 Z" fill={c} stroke={d} strokeWidth="1.1" />
+    <path d="M12 72 C30 80 70 80 88 72" fill="none" stroke={d} strokeWidth=".9" opacity=".45" />
+    {[18, 26, 34, 42, 50, 58, 66, 74, 82].map((x) => (
+      <path key={x} d={`M${x} ${x < 50 ? 69 + (50 - x) * -0.08 + 2 : 69 + (x - 50) * -0.08 + 2} v7`} stroke={d} strokeWidth=".8" opacity=".35" strokeLinecap="round" />
+    ))}
+    {/* 매듭 */}
+    <ellipse cx="27" cy="77" rx="6" ry="5" fill={c} stroke={d} strokeWidth="1" />
   </g>
 );
+/** 폭신한 귀마개 (머리띠는 숨기고 양옆 귀마개만) */
 const Earmuffs: React.FC = () => (
   <g>
-    <path d="M16 44 C16 4 84 4 84 44" fill="none" stroke={MINT_D} strokeWidth="3.2" strokeLinecap="round" />
-    <circle cx="14.5" cy="47" r="8" fill="#fff" stroke="#d8dee8" strokeWidth="1.4" />
-    <circle cx="14.5" cy="47" r="4.6" fill={MINT} opacity=".55" />
-    <circle cx="85.5" cy="47" r="8" fill="#fff" stroke="#d8dee8" strokeWidth="1.4" />
-    <circle cx="85.5" cy="47" r="4.6" fill={MINT} opacity=".55" />
+    {[8.5, 91.5].map((x) => (
+      <g key={x}>
+        <circle cx={x} cy="52" r="9.5" fill="#fff" stroke="#dde3ec" strokeWidth="1.2" />
+        {Array.from({ length: 12 }).map((_, i) => {
+          const a = (i / 12) * Math.PI * 2;
+          return <circle key={i} cx={x + Math.cos(a) * 8.6} cy={52 + Math.sin(a) * 8.6} r="2.4" fill="#fff" stroke="#e5e9f0" strokeWidth=".6" />;
+        })}
+        <circle cx={x} cy="52" r="5.4" fill={MINT} opacity=".5" />
+        <circle cx={x - 2} cy="49.5" r="1.6" fill="#fff" opacity=".9" />
+      </g>
+    ))}
   </g>
 );
+/** 뾰족한 끝이 한쪽으로 늘어진 산타 모자 + 흰 테두리 + 큰 방울 */
 const SantaHat: React.FC = () => (
   <g>
-    <path d="M27 24 C32 4 60 -3 76 8 C82 12 84 19 82 24 Z" fill="#E0313F" />
-    <path d="M70 6 C80 8 88 16 86 28" fill="none" stroke="#E0313F" strokeWidth="7" strokeLinecap="round" />
-    <circle cx="86" cy="30" r="6" fill="#fff" stroke="rgba(120,110,140,0.25)" />
-    <rect x="22" y="19" width="62" height="10" rx="5" fill="#fff" stroke="rgba(120,110,140,0.25)" />
+    <path d="M22 31 C23 14 38 4 56 4 C70 4 81 11 86 22 C87 25 85 27 82 26 C78 20 72 16 66 17 C72 21 77 27 79 32 Z" fill="#E0313F" stroke="#B9222F" strokeWidth="1" strokeLinejoin="round" />
+    <path d="M36 12 C46 8 58 7 68 10" fill="none" stroke="#fff" strokeWidth="1.6" opacity=".25" strokeLinecap="round" />
+    <rect x="17" y="27" width="66" height="11" rx="5.5" fill="#fff" stroke="#e2e8f0" strokeWidth="1" />
+    {[22, 30, 38, 46, 54, 62, 70, 78].map((x) => (
+      <circle key={x} cx={x} cy="32.5" r="2.2" fill="#f8fafc" opacity=".9" />
+    ))}
+    <circle cx="86" cy="28" r="7.5" fill="#fff" stroke="#e2e8f0" strokeWidth="1" />
+    <circle cx="84" cy="26" r="2.2" fill="#f1f5f9" />
   </g>
 );
+/** 알아볼 수 있는 단풍잎 (다섯 갈래 + 잎맥 + 꼭지) */
 const Maple: React.FC<{ x: number; y: number; r?: number; s?: number }> = ({ x, y, r = 0, s = 1 }) => (
   <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}>
-    <path d="M0 -9 L2.2 -3.5 L7 -6 L5 -0.8 L9 1 L4 2.6 L5 6 L1 4 L0 9 L-1 4 L-5 6 L-4 2.6 L-9 1 L-5 -0.8 L-7 -6 L-2.2 -3.5 Z" fill="#F0883A" stroke="#C9621C" strokeWidth=".8" strokeLinejoin="round" />
-    <path d="M0 2 v9" stroke="#C9621C" strokeWidth="1.2" strokeLinecap="round" />
+    <path
+      d="M0 -11 L2 -6.5 L4.6 -8.2 L4 -3.6 L9.4 -5.6 L7.6 -1.6 L10.8 0 L6 1.6 L7.6 5 L2.4 3.6 L1 7.4 L0 6 L-1 7.4 L-2.4 3.6 L-7.6 5 L-6 1.6 L-10.8 0 L-7.6 -1.6 L-9.4 -5.6 L-4 -3.6 L-4.6 -8.2 L-2 -6.5 Z"
+      fill="#F07F2E"
+      stroke="#C25E17"
+      strokeWidth=".8"
+      strokeLinejoin="round"
+    />
+    <path d="M0 6.5 V-8 M0 2 L7 -3.5 M0 2 L-7 -3.5 M0 3.5 L5 3.6 M0 3.5 L-5 3.6" stroke="#C25E17" strokeWidth=".7" strokeLinecap="round" opacity=".8" />
+    <path d="M0 6.5 q.6 3 2.4 5" stroke="#8B4513" strokeWidth="1.3" fill="none" strokeLinecap="round" />
   </g>
 );
 const Blossom: React.FC<{ x: number; y: number }> = ({ x, y }) => (
@@ -298,47 +327,51 @@ const Blossom: React.FC<{ x: number; y: number }> = ({ x, y }) => (
 const MochiOutfit: React.FC<{ outfit: LumiOutfit }> = ({ outfit }) => {
   switch (outfit) {
     case 'spring':
-      // 🌸 봄: 민트 가디건 + 벚꽃 머리핀
+      // 🌸 봄: 몸에 입힌 민트 가디건 (앞여밈·단추 · 하얀 배와 볼은 보여요) + 벚꽃 머리핀
       return (
         <g data-lumi-outfit="spring">
-          <path d="M14 55 C13 66 16 78 25 84 L37 85 L39 58 C33 53 21 52 14 55 Z" fill={MINT} stroke={MINT_D} strokeWidth="1" />
-          <path d="M86 55 C87 66 84 78 75 84 L63 85 L61 58 C67 53 79 52 86 55 Z" fill={MINT} stroke={MINT_D} strokeWidth="1" />
-          <path d="M25 83 L37 84 M63 84 L75 83" stroke={MINT_D} strokeWidth="2" strokeLinecap="round" />
-          <circle cx="36.5" cy="66" r="1.4" fill="#fff" stroke={MINT_D} strokeWidth=".5" />
-          <circle cx="36.5" cy="74" r="1.4" fill="#fff" stroke={MINT_D} strokeWidth=".5" />
-          <ellipse cx="13" cy="65" rx="6" ry="8" fill={MINT} stroke={MINT_D} strokeWidth="1" transform="rotate(18 13 65)" />
-          <ellipse cx="87" cy="65" rx="6" ry="8" fill={MINT} stroke={MINT_D} strokeWidth="1" transform="rotate(-18 87 65)" />
-          <Blossom x={68} y={17} />
+          <path d="M10 64 C10 75 16 84 28 87.4 L39 88 L39.5 68 C31 67.5 19 66.5 10 64 Z" fill={MINT} stroke={MINT_D} strokeWidth="1" />
+          <path d="M90 64 C90 75 84 84 72 87.4 L61 88 L60.5 68 C69 67.5 81 66.5 90 64 Z" fill={MINT} stroke={MINT_D} strokeWidth="1" />
+          {/* 앞여밈 · 밑단 골 */}
+          <path d="M39.5 68 L39 88 M60.5 68 L61 88" stroke={MINT_D} strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M14 79 C20 84 30 86.5 39 87 M86 79 C80 84 70 86.5 61 87" stroke={MINT_D} strokeWidth="2.2" opacity=".55" fill="none" strokeLinecap="round" />
+          <circle cx="36.6" cy="73" r="1.5" fill="#fff" stroke={MINT_D} strokeWidth=".6" />
+          <circle cx="36.6" cy="80" r="1.5" fill="#fff" stroke={MINT_D} strokeWidth=".6" />
+          {/* 짧은 소매 (팔은 작게) */}
+          <path d="M10.2 63.5 C8 66 8 70 10.5 72 L14.5 70 L13.5 64.5 Z" fill={MINT} stroke={MINT_D} strokeWidth="1" />
+          <path d="M89.8 63.5 C92 66 92 70 89.5 72 L85.5 70 L86.5 64.5 Z" fill={MINT} stroke={MINT_D} strokeWidth="1" />
+          <Blossom x={67} y={25} />
         </g>
       );
     case 'summer':
-      // 👒 여름: 밀짚모자 + 머리 위 선글라스
+      // 👒 여름: 챙 넓은 밀짚모자 + 머리 위 선글라스
       return (
         <g data-lumi-outfit="summer">
-          <g transform="rotate(-8 52 20)">
-            <ellipse cx="52" cy="22" rx="36" ry="8.5" fill="#E9C27A" stroke="#C99A48" strokeWidth="1" />
-            <path d="M32 21 C33 4 71 4 72 21 Z" fill="#F0CF8A" stroke="#C99A48" strokeWidth="1" />
-            <path d="M32.5 17 C42 20 62 20 71.5 17 L72 21 C62 24.5 42 24.5 32 21 Z" fill="#7DB7E8" />
-            <path d="M33 20 l-6 4 l4 1 z" fill="#7DB7E8" />
+          <g transform="rotate(-9 52 24)">
+            <ellipse cx="52" cy="26" rx="44" ry="10.5" fill="#E7BF73" stroke="#C49343" strokeWidth="1" />
+            <ellipse cx="52" cy="25" rx="36" ry="7" fill="none" stroke="#C49343" strokeWidth=".7" opacity=".5" />
+            <path d="M31 25 C31 7 73 7 73 25 Z" fill="#EFCB82" stroke="#C49343" strokeWidth="1" />
+            <path d="M31.3 20 C42 23.5 62 23.5 72.7 20 L73 25 C62 28.6 42 28.6 31 25 Z" fill="#8EC3EC" />
+            <path d="M31 22 l-7 -3 l1 6 z M31 23 l-6 6 l5 1 z" fill="#8EC3EC" stroke="#6AA7D6" strokeWidth=".6" />
           </g>
-          <g transform="rotate(-6 52 30)">
-            <rect x="35" y="25" width="14" height="9" rx="4.5" fill="#1f2328" />
-            <rect x="55" y="25" width="14" height="9" rx="4.5" fill="#1f2328" />
-            <path d="M49 28 h6" stroke="#1f2328" strokeWidth="2" />
-            <ellipse cx="40" cy="27.5" rx="3" ry="1.3" fill="#fff" opacity=".35" />
+          <g transform="rotate(-7 52 33)">
+            <rect x="34" y="28" width="15" height="9" rx="4.5" fill="#1f2328" />
+            <rect x="55" y="28" width="15" height="9" rx="4.5" fill="#1f2328" />
+            <path d="M49 31 h6 M34 31 l-6 -2 M70 31 l6 -2" stroke="#1f2328" strokeWidth="2" strokeLinecap="round" />
+            <ellipse cx="39" cy="30.5" rx="3" ry="1.3" fill="#fff" opacity=".35" />
           </g>
         </g>
       );
     case 'autumn':
-      // 🍁 가을: 주황 목도리 + 단풍잎
+      // 🍁 가을: 두껍게 감은 주황 목도리 + 단풍잎
       return (
         <g data-lumi-outfit="autumn">
           <Scarf c="#F2893A" d="#C9621C" />
-          <Maple x={62} y={14} r={18} />
+          <Maple x={64} y={22} r={16} s={1.15} />
         </g>
       );
     case 'winter':
-      // 🧣 겨울: 민트 목도리 + 귀마개
+      // 🧣 겨울: 두꺼운 민트 목도리 + 폭신한 귀마개
       return (
         <g data-lumi-outfit="winter">
           <Earmuffs />
@@ -346,7 +379,7 @@ const MochiOutfit: React.FC<{ outfit: LumiOutfit }> = ({ outfit }) => {
         </g>
       );
     case 'christmas':
-      // 🎅 크리스마스: 산타 모자 + 귀마개 + 민트 목도리
+      // 🎅 크리스마스: 늘어진 산타 모자 + 귀마개 + 민트 목도리
       return (
         <g data-lumi-outfit="christmas">
           <Earmuffs />
@@ -389,11 +422,16 @@ export const MochiBody: React.FC<MochiBodyProps> = ({ face, tint, eye = { x: 0, 
   return (
     <svg viewBox="0 0 100 100" className={`lumi-mochi ${squish ? 'is-squish' : ''} ${className}`} aria-hidden>
       <defs>
-        <radialGradient id={`mb-${uid}`} cx="38%" cy="30%" r="78%">
-          <stop offset="0%" stopColor={tint.light} />
-          <stop offset="62%" stopColor={tint.light} />
-          <stop offset="100%" stopColor={tint.dark} />
+        <radialGradient id={`mb-${uid}`} cx="36%" cy="28%" r="82%">
+          <stop offset="0%" stopColor="#fff" />
+          <stop offset="45%" stopColor={tint.light} />
+          <stop offset="82%" stopColor={tint.dark} />
+          <stop offset="100%" stopColor={tint.dark} stopOpacity="0.95" />
         </radialGradient>
+        <linearGradient id={`ms-${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.55" stopColor="#8a7fa6" stopOpacity="0" />
+          <stop offset="1" stopColor="#8a7fa6" stopOpacity="0.16" />
+        </linearGradient>
         <radialGradient id={`mg-${uid}`} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor={tint.glow} stopOpacity={glowOpacity} />
           <stop offset="100%" stopColor={tint.glow} stopOpacity={0} />
@@ -402,27 +440,32 @@ export const MochiBody: React.FC<MochiBodyProps> = ({ face, tint, eye = { x: 0, 
 
       {/* 후광 + 바닥 그림자 */}
       <circle cx="50" cy="56" r="48" fill={`url(#mg-${uid})`} className="lumi-mochi-halo" />
-      <ellipse cx="50" cy="94" rx="27" ry="3.8" fill="#1e1b4b" opacity="0.14" className="lumi-mochi-shadow" />
+      <ellipse cx="50" cy="95" rx="30" ry="3.8" fill="#1e1b4b" opacity="0.14" className="lumi-mochi-shadow" />
 
       <g className="lumi-mochi-body">
-        {/* 작은 발 두 개 (몸 뒤에서 살짝) */}
-        <ellipse cx="38" cy="87" rx="7.5" ry="5" fill={tint.light} stroke="rgba(120,110,140,0.24)" strokeWidth="1" />
-        <ellipse cx="62" cy="87" rx="7.5" ry="5" fill={tint.light} stroke="rgba(120,110,140,0.24)" strokeWidth="1" />
-        {/* 동글동글 달걀 몸 (위는 둥글고 아래가 살짝 넓어요) */}
+        {/* 작은 발 두 개 */}
+        <ellipse cx="38" cy="88.5" rx="7" ry="4.6" fill={tint.light} stroke="rgba(120,110,140,0.24)" strokeWidth="1" />
+        <ellipse cx="62" cy="88.5" rx="7" ry="4.6" fill={tint.light} stroke="rgba(120,110,140,0.24)" strokeWidth="1" />
+        {/* 짧은 팔 (몸 옆에 작게) */}
+        <ellipse cx="10.5" cy="69" rx="4.6" ry="6.2" fill={tint.light} stroke="rgba(120,110,140,0.24)" strokeWidth="1" transform="rotate(16 10.5 69)" className="lumi-mochi-hand-l" />
+        <ellipse cx="89.5" cy="69" rx="4.6" ry="6.2" fill={tint.light} stroke="rgba(120,110,140,0.24)" strokeWidth="1" transform="rotate(-16 89.5 69)" className="lumi-mochi-hand-r" />
+        {/* 낮고 통통한 동글 몸 (가로가 세로보다 조금 넓어요) */}
         <path
-          d="M50 12 C72 12 86 30 87 53 C88 73 79 86 50 86 C21 86 12 73 13 53 C14 30 28 12 50 12 Z"
+          d="M50 20 C76 20 91 37 90.5 58 C90 77 75 88 50 88 C25 88 10 77 9.5 58 C9 37 24 20 50 20 Z"
           fill={`url(#mb-${uid})`}
           stroke="rgba(120,110,140,0.22)"
           strokeWidth="1.2"
           style={{ transition: 'fill 0.5s ease' }}
         />
+        {/* 아래쪽 부드러운 그늘 (볼륨감) */}
+        <path d="M50 20 C76 20 91 37 90.5 58 C90 77 75 88 50 88 C25 88 10 77 9.5 58 C9 37 24 20 50 20 Z" fill={`url(#ms-${uid})`} />
         {/* 윤기 하이라이트 */}
-        <ellipse cx="35" cy="27" rx="10" ry="5.5" fill="#fff" opacity="0.9" transform="rotate(-28 35 27)" />
-        <circle cx="47" cy="20" r="2" fill="#fff" opacity="0.85" />
+        <ellipse cx="33" cy="33" rx="11" ry="6" fill="#fff" opacity="0.85" transform="rotate(-24 33 33)" />
+        <circle cx="46" cy="26" r="1.8" fill="#fff" opacity="0.8" />
 
-        {/* 볼터치 */}
-        <ellipse cx="27" cy="60" rx={blushBig ? 7.5 : 5.8} ry={blushBig ? 4.4 : 3.4} fill={tint.blush} opacity={blushBig ? 0.75 : 0.55} />
-        <ellipse cx="73" cy="60" rx={blushBig ? 7.5 : 5.8} ry={blushBig ? 4.4 : 3.4} fill={tint.blush} opacity={blushBig ? 0.75 : 0.55} />
+        {/* 볼터치 (어떤 옷을 입어도 보여요) */}
+        <ellipse cx="28" cy="62" rx={blushBig ? 7 : 5.4} ry={blushBig ? 4 : 3.1} fill={tint.blush} opacity={blushBig ? 0.75 : 0.6} />
+        <ellipse cx="72" cy="62" rx={blushBig ? 7 : 5.4} ry={blushBig ? 4 : 3.1} fill={tint.blush} opacity={blushBig ? 0.75 : 0.6} />
 
         {/* 얼굴 (눈은 시선 추적) */}
         <g style={{ transform: `translate(${eye.x * eyeMove}px, ${eye.y * eyeMove}px)`, transition: 'transform 90ms linear' }}>
@@ -432,15 +475,11 @@ export const MochiBody: React.FC<MochiBodyProps> = ({ face, tint, eye = { x: 0, 
           <Mouth face={face} speaking={speaking} />
         </g>
 
-        {/* 짧고 동그란 팔 */}
-        <ellipse cx="13.5" cy="64" rx="4.8" ry="7" fill={tint.light} stroke="rgba(120,110,140,0.24)" strokeWidth="1" transform="rotate(18 13.5 64)" className="lumi-mochi-hand-l" />
-        <ellipse cx="86.5" cy="64" rx="4.8" ry="7" fill={tint.light} stroke="rgba(120,110,140,0.24)" strokeWidth="1" transform="rotate(-18 86.5 64)" className="lumi-mochi-hand-r" />
-
         {/* 🤫 조용히: 손가락을 입에 */}
         {face === 'shush' && (
           <g className="lumi-mochi-shush">
-            <rect x="53.5" y="53" width="5.6" height="14" rx="2.8" fill={tint.light} stroke="rgba(120,110,140,0.45)" strokeWidth="1" />
-            <ellipse cx="57" cy="71" rx="6.4" ry="5" fill={tint.light} stroke="rgba(120,110,140,0.35)" strokeWidth="1" />
+            <rect x="53.5" y="55" width="5.2" height="13" rx="2.6" fill={tint.light} stroke="rgba(120,110,140,0.45)" strokeWidth="1" />
+            <ellipse cx="57" cy="72" rx="6" ry="4.6" fill={tint.light} stroke="rgba(120,110,140,0.35)" strokeWidth="1" />
           </g>
         )}
 

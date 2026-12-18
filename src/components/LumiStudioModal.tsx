@@ -44,7 +44,7 @@ const say = (message: string, expression: string = 'happy') =>
 export const LumiStudioModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [s, patch] = useLumiPlus();
   const [tint] = useMochiTint();
-  const [face, setFace] = useState<MochiFace>('happy');
+  const [face, setFace] = useState<MochiFace>('normal');
   const wear = autoOutfit(new Date(), s);
   const setPhrase = (k: keyof LumiPlusSettings['phrases'], v: string) => patch({ phrases: { ...s.phrases, [k]: v } });
   const setBubble = (k: keyof LumiPlusSettings['bubbles'], v: boolean) => patch({ bubbles: { ...s.bubbles, [k]: v } });
@@ -82,9 +82,9 @@ export const LumiStudioModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
             <h3 className="text-lg font-black">루미 꾸미기</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">옷차림 · 말풍선 문구 · 차임벨과 음성 안내를 정해요. 이 컴퓨터에 저장돼요.</p>
             <div className="flex flex-wrap gap-1 mt-2">
-              {(['happy', 'excited', 'surprised', 'shush', 'love', 'dizzy'] as MochiFace[]).map((f) => (
+              {(['normal', 'happy', 'excited', 'surprised', 'shush', 'love', 'dizzy'] as MochiFace[]).map((f) => (
                 <button key={f} type="button" onClick={() => setFace(f)} className={`px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer ${face === f ? 'bg-slate-800 text-white border-slate-800' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`} aria-pressed={face === f}>
-                  {{ happy: '😊 기쁨', excited: '🤩 신남', surprised: '😮 알림', shush: '🤫 조용히', love: '🥰 칭찬', dizzy: '🌀 어질' }[f as string]}
+                  {{ normal: '🙂 기본', happy: '😊 기쁨', excited: '🤩 신남', surprised: '😮 알림', shush: '🤫 조용히', love: '🥰 칭찬', dizzy: '🌀 어질' }[f as string]}
                 </button>
               ))}
             </div>

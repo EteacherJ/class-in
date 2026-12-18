@@ -1753,6 +1753,7 @@ export const TTiAiAssistant: React.FC<TTiAiAssistantProps> = ({
 
   const handleSendMessage = (e?: React.FormEvent) => {
     e?.preventDefault();
+    if (inputText.trim().startsWith('/')) rememberSlash(inputText);
     handleSendMessageWithText(inputText);
   };
 
@@ -1776,7 +1777,90 @@ export const TTiAiAssistant: React.FC<TTiAiAssistantProps> = ({
   };
 
   // 슬래시 메뉴 표시 조건
-  const isSlashMenuVisible = inputText.startsWith('/');
+  const [slashClosed, setSlashClosed] = useState(false);
+  const isSlashMenuVisible = inputText.startsWith('/') && !slashClosed;
+  // ⚡ / 명령어: 실시간 거르기 · 방향키/Tab 자동완성 · 고정 · 최근 다시 실행
+  const [slashPins, setSlashPins] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('lumi_slash_pins') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [slashRecent, setSlashRecent] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('lumi_slash_recent') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [slashIdx, setSlashIdx] = useState(0);
+  const slashQuery = inputText.startsWith('/') ? inputText.slice(1).trim().toLowerCase() : '';
+  const slashList = useMemo(() => {
+    const q = slashQuery.replace(/\s+/g, '');
+    const hit = SLASH_COMMANDS.filter((c) => {
+      if (!q) return true;
+      const hay = `${c.cmd.slice(1)} ${c.label} ${c.desc}`.toLowerCase().replace(/\s+/g, '');
+      return hay.includes(q);
+    });
+    // 고정한 명령 → 이름이 앞부분부터 맞는 명령 → 나머지
+    const score = (c: SlashCommand) => (slashPins.includes(c.cmd) ? 0 : 2) + (q && c.cmd.slice(1).toLowerCase().startsWith(q) ? 0 : 1);
+    return [...hit].sort((a, b) => score(a) - score(b));
+  }, [slashQuery, slashPins]);
+  useEffect(() => setSlashIdx(0), [slashQuery]);
+  useEffect(() => {
+    if (!inputText.startsWith('/')) setSlashClosed(false);
+  }, [inputText]);
+  const togglePin = (cmd: string) =>
+    setSlashPins((prev) => {
+      const next = prev.includes(cmd) ? prev.filter((x) => x !== cmd) : [cmd, ...prev].slice(0, 6);
+      try {
+        localStorage.setItem('lumi_slash_pins', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  const rememberSlash = (text: string) => {
+    const c = SLASH_COMMANDS.find((x) => text.trim().startsWith(x.cmd));
+    if (!c) return;
+    setSlashRecent((prev) => {
+      const next = [c.cmd, ...prev.filter((x) => x !== c.cmd)].slice(0, 5);
+      try {
+        localStorage.setItem('lumi_slash_recent', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+  const runSlash = (cmd: SlashCommand) => {
+    rememberSlash(cmd.cmd);
+    handleSelectSlashCommand(cmd);
+  };
+  const onSlashKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!isSlashMenuVisible || !slashList.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSlashIdx((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + slashList.length) % slashList.length);
+    } else if (e.key === 'Tab') {
+      // Tab: 고른 명령으로 자동완성 (다시 누르면 다음 후보)
+      e.preventDefault();
+      const cur = slashList[slashIdx];
+      if (inputText.trim() === cur.cmd) {
+        const n = (slashIdx + (e.shiftKey ? -1 : 1) + slashList.length) % slashList.length;
+        setSlashIdx(n);
+        setInputText(slashList[n].cmd);
+      } else setInputText(cur.cmd);
+    } else if (e.key === 'Enter') {
+      const cur = slashList[slashIdx];
+      const typed = inputText.trim();
+      // 이미 다 쓴 명령(뒤에 내용 포함)은 그대로 보내고, 쓰는 중이면 고른 명령 실행
+      if (!SLASH_COMMANDS.some((c) => typed === c.cmd || typed.startsWith(c.cmd + ' '))) {
+        e.preventDefault();
+        runSlash(cur);
+      }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setSlashClosed(true);
+    }
+  };
 
   return (
     <>
@@ -2211,34 +2295,57 @@ export const TTiAiAssistant: React.FC<TTiAiAssistantProps> = ({
             <div className="relative border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5">
               {/* 📜 [요구사항 5] 슬래시(/) 명령어 스크롤 팝업 메뉴 */}
               {isSlashMenuVisible && (
-                <div className="absolute bottom-full left-2.5 right-2.5 mb-2 rounded-2xl bg-slate-900/98 dark:bg-[#070d19]/98 backdrop-blur-2xl border border-indigo-500/40 shadow-2xl overflow-hidden z-30 animate-slide-up">
+                <div data-slash-menu className="absolute bottom-full left-2.5 right-2.5 mb-2 rounded-2xl bg-slate-900/98 dark:bg-[#070d19]/98 backdrop-blur-2xl border border-indigo-500/40 shadow-2xl overflow-hidden z-30 animate-slide-up" role="listbox" aria-label="루미 명령어">
                   <div className="px-3 py-1.5 bg-indigo-950/80 border-b border-indigo-500/30 flex items-center justify-between text-[11px] font-bold text-indigo-300">
-                    <span className="flex items-center gap-1">
-                      <span>⚡</span> <span>루미 스마트 명령어 목록 (클릭하여 실행)</span>
-                    </span>
-                    <span className="text-[9px] text-slate-400">총 {SLASH_COMMANDS.length}개</span>
+                    <span>⚡ 명령어 {slashQuery ? `‘${slashQuery}’ 찾는 중` : '목록'}</span>
+                    <span className="text-[9px] text-slate-400">↑↓ 고르기 · Tab 자동완성 · Enter 실행 · Esc 닫기</span>
                   </div>
-
-                  <div className="max-h-48 overflow-y-auto custom-scrollbar p-1.5 space-y-1">
-                    {SLASH_COMMANDS.map((cmd) => (
-                      <button
-                        key={cmd.cmd}
-                        type="button"
-                        onClick={() => handleSelectSlashCommand(cmd)}
-                        className="w-full px-2.5 py-1.5 rounded-xl text-left hover:bg-indigo-600/30 transition-colors flex items-center justify-between group/cmd cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm">{cmd.icon}</span>
-                          <span className="text-xs font-bold text-white group-hover/cmd:text-indigo-300">
-                            {cmd.cmd}
-                          </span>
-                          <span className="text-[11px] text-slate-300">({cmd.label})</span>
+                  {!slashQuery && slashRecent.length > 0 && (
+                    <div className="px-2 pt-1.5 flex items-center gap-1 flex-wrap" data-slash-recent>
+                      <span className="text-[10px] font-bold text-slate-400 mr-0.5">최근</span>
+                      {slashRecent.map((r) => {
+                        const c = SLASH_COMMANDS.find((x) => x.cmd === r);
+                        if (!c) return null;
+                        return (
+                          <button key={r} type="button" data-slash-rerun={r} onClick={() => runSlash(c)} className="px-2 py-0.5 rounded-full bg-white/10 hover:bg-indigo-600/40 text-[11px] font-bold text-white cursor-pointer" title={`${c.label} 다시 실행`}>
+                            ↻ {c.cmd}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <div className="max-h-52 overflow-y-auto custom-scrollbar p-1.5 space-y-0.5">
+                    {slashList.length === 0 && <p className="px-2 py-2 text-[11px] text-slate-400">맞는 명령어가 없어요. 다른 낱말로 찾아보세요.</p>}
+                    {slashList.map((cmd, i) => {
+                      const pinned = slashPins.includes(cmd.cmd);
+                      const on = i === slashIdx;
+                      return (
+                        <div
+                          key={cmd.cmd}
+                          role="option"
+                          aria-selected={on}
+                          data-slash-item={cmd.cmd}
+                          className={`w-full px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 transition-colors ${on ? 'bg-indigo-600/40 ring-1 ring-indigo-400/60' : 'hover:bg-indigo-600/20'}`}
+                          onMouseEnter={() => setSlashIdx(i)}
+                        >
+                          <button type="button" onClick={() => runSlash(cmd)} className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer">
+                            <span className="text-sm">{cmd.icon}</span>
+                            <span className="text-xs font-bold text-white whitespace-nowrap shrink-0">{cmd.cmd}</span>
+                            <span className="text-[11px] text-slate-300 truncate">{cmd.label} · {cmd.desc}</span>
+                          </button>
+                          <button
+                            type="button"
+                            data-slash-pin={cmd.cmd}
+                            aria-pressed={pinned}
+                            onClick={() => togglePin(cmd.cmd)}
+                            title={pinned ? '고정 풀기' : '자주 쓰는 명령으로 고정 (맨 위에 보여요)'}
+                            className={`shrink-0 w-6 h-6 rounded-lg grid place-items-center text-[12px] cursor-pointer ${pinned ? 'text-amber-300' : 'text-slate-500 hover:text-amber-200'}`}
+                          >
+                            {pinned ? '★' : '☆'}
+                          </button>
                         </div>
-                        <span className="text-[10px] text-slate-400 group-hover/cmd:text-slate-200 truncate max-w-[140px]">
-                          {cmd.desc}
-                        </span>
-                      </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -2263,6 +2370,8 @@ export const TTiAiAssistant: React.FC<TTiAiAssistantProps> = ({
                   type="text"
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
+                  onKeyDown={onSlashKey}
+                  data-lumi-input
                   placeholder={isListening ? '듣고 있어요... 말씀해 주세요 🎙️' : "명령어 입력 시 '/' 입력 또는 자유 질문..."}
                   className="flex-1 px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 border-none text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-slate-400"
                 />
