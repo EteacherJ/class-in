@@ -9,6 +9,7 @@
  *  - 사용 중인 위젯의 캔디바는 색이 바뀌고 테두리가 반짝여요
  */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { fxReduced } from '../utils/fx';
 import {
   ChevronsLeft,
   ChevronsRight,
@@ -350,6 +351,27 @@ export const FixedWidgetStage: React.FC<Props> = ({
   }, [layout, ids]);
 
   const activeSet = new Set(shownIds);
+  // ✨ 접을 때 바로 사라지지 않고 0.22초 동안 부드럽게 작아지며 사라져요
+  //    (같은 위젯 화면을 그대로 잠깐 더 두었다가 지워요 — 다시 만들지 않아서 기능에 영향 없음)
+  const prevShownRef = useRef<string[]>(shownIds);
+  const leavingRef = useRef<Map<string, number>>(new Map());
+  const lastStyleRef = useRef<Record<string, React.CSSProperties>>({});
+  const [, fxRerender] = useState(0);
+  {
+    const now = Date.now();
+    for (const k of prevShownRef.current) {
+      if (!activeSet.has(k) && ids.includes(k) && lastStyleRef.current[k] && !fxReduced()) leavingRef.current.set(k, now + 230);
+    }
+    for (const [k, until] of leavingRef.current) if (until <= now || activeSet.has(k)) leavingRef.current.delete(k);
+    prevShownRef.current = shownIds;
+  }
+  const leavingCount = leavingRef.current.size;
+  useEffect(() => {
+    if (!leavingCount) return;
+    const t = window.setTimeout(() => fxRerender((n) => n + 1), 240);
+    return () => window.clearTimeout(t);
+  });
+  const renderIds = leavingCount ? ids.filter((k) => activeSet.has(k) || leavingRef.current.has(k)) : shownIds;
   const railGroups = useMemo(() => {
     const m = new Map<string, string[]>();
     for (const id of ids) {
@@ -462,7 +484,15 @@ export const FixedWidgetStage: React.FC<Props> = ({
           />
         )}
         {W > 0 &&
-          shownIds.map((id) => {
+          renderIds.map((id) => {
+            const isLeaving = !activeSet.has(id);
+            if (isLeaving) {
+              return (
+                <div key={id} className="cl-fx-frame is-leaving" data-fx-leaving={id} style={lastStyleRef.current[id]} aria-hidden>
+                  {renderCard(id, () => {})}
+                </div>
+              );
+            }
             const i = zOf(id);
             const isFull = layout.full === id;
             const r = live?.id === id ? live.r : layout.open[id];
@@ -472,6 +502,7 @@ export const FixedWidgetStage: React.FC<Props> = ({
               : isFull || !r
               ? { left: 0, top: 0, width: W, height: H, zIndex: 100 + i }
               : { left: r.x * W, top: r.y * H, width: r.w * W, height: r.h * H, zIndex: 10 + i };
+            if (!isPop) lastStyleRef.current[id] = style;
             return (
               <div
                 key={id}

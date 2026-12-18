@@ -4,6 +4,7 @@ import { playTimerSound, useTimerAlert, TIMER_SOUNDS, type TimerSoundId } from '
 
 import { TIMER_TOGGLE_EVENT } from '../constants/shortcuts';
 import { publishLiveTimer } from '../utils/island';
+import { CountText } from './fx/CountText';
 interface TimerWidgetProps {
   onShowToast: (msg: string) => void;
 }
@@ -181,7 +182,7 @@ export const TimerWidget: React.FC<TimerWidgetProps> = ({ onShowToast }) => {
           {activeTab === 'lesson' ? '집중 수업 타임' : '신나는 쉬는 시간'}
         </div>
         <div className="font-mono tabular-nums text-6xl font-black text-[#292638] tracking-tight my-1 select-none">
-          {formattedTime}
+          <CountText value={remainingSeconds} format={(n) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`} />
         </div>
         <div className="w-full max-w-xs mx-auto bg-slate-100 h-1.5 rounded-full overflow-hidden mt-3">
           <div

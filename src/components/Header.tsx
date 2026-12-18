@@ -42,6 +42,7 @@ import { getDayTypeInfo } from '../utils/koreanHolidays';
 
 import { shortcutHint } from '../constants/shortcuts';
 import { ClassInWordmark } from './ClassInWordmark';
+import { CountText } from './fx/CountText';
 // 북마크 아이템 인터페이스
 export interface HeaderBookmarkItem {
   id: string;
@@ -1103,7 +1104,7 @@ export const Header: React.FC<HeaderProps> = ({
                       >
                         <span className={`w-2 h-2 rounded-full ${candyBars.attendance.dotClass} animate-pulse shrink-0`} />
                         <span className="truncate text-slate-900 dark:text-slate-200 font-black tracking-tight text-[10px] sm:text-[10.5px] flex items-center">
-                          <span>출결 {attendanceCount.present}/{attendanceCount.total}명</span>
+                          <span>출결 <CountText text={`${attendanceCount.present}/${attendanceCount.total}명`} /></span>
                           <span className="text-[9px] sm:text-[9.5px] text-slate-700 dark:text-slate-300 ml-1 font-extrabold shrink-0">
                             (결석 {attendanceCount.absentCount}명)
                           </span>
@@ -1185,7 +1186,7 @@ export const Header: React.FC<HeaderProps> = ({
                       {/* 2행 (하단): D-Day 배지 분리 배치로 글씨 가림 방지 */}
                       <div className="mt-0.5 flex items-center justify-center w-full">
                         <span className={`px-2 py-[3px] text-[11px] sm:text-[12px] font-black tabular-nums rounded-md ${candyBars.commemorative.badgeClass} leading-none shrink-0 shadow-2xs`}>
-                          {commemorativeDay.daysLeft > 0 ? `D-${commemorativeDay.daysLeft}` : commemorativeDay.daysLeft === 0 ? 'D-Day' : `D+${Math.abs(commemorativeDay.daysLeft)}`}
+                          <CountText text={commemorativeDay.daysLeft > 0 ? `D-${commemorativeDay.daysLeft}` : commemorativeDay.daysLeft === 0 ? 'D-Day' : `D+${Math.abs(commemorativeDay.daysLeft)}`} />
                         </span>
                       </div>
                     </button>
@@ -1278,7 +1279,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <span
                         className={`px-2 py-[3px] text-[11px] sm:text-[12px] font-black tabular-nums rounded-md text-white leading-none shrink-0 shadow-2xs ${candyBars.vacation.badgeClass}`}
                       >
-                        {vacationInfo.daysLeft > 0 ? `D-${vacationInfo.daysLeft}` : vacationInfo.daysLeft === 0 ? 'D-Day' : `D+${Math.abs(vacationInfo.daysLeft)}`}
+                        <CountText text={vacationInfo.daysLeft > 0 ? `D-${vacationInfo.daysLeft}` : vacationInfo.daysLeft === 0 ? 'D-Day' : `D+${Math.abs(vacationInfo.daysLeft)}`} />
                       </span>
                     </div>
                   </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { CalendarDays, Pin, ChevronRight, Sparkles, Clock, Tag } from 'lucide-react';
 import { DDayItem } from '../types';
 import { initialDDays } from '../data/mealAndDDayData';
+import { CountText } from './fx/CountText';
 
 interface MiniDDayStackWidgetProps {
   onShowToast?: (msg: string) => void;
@@ -152,7 +153,7 @@ export const MiniDDayStackWidget: React.FC<MiniDDayStackWidgetProps> = ({
                 const badge = formatDDayBadge(topItem.diffDays);
                 return (
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shadow-xs tracking-wider ${badge.color}`}>
-                    {badge.text}
+                    <CountText text={badge.text} />
                   </span>
                 );
               })()}
@@ -198,7 +199,7 @@ export const MiniDDayStackWidget: React.FC<MiniDDayStackWidgetProps> = ({
                       </span>
                     </div>
                     <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-black shrink-0 ${badge.color}`}>
-                      {badge.text}
+                      <CountText text={badge.text} />
                     </span>
                   </div>
                 );

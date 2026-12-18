@@ -15,6 +15,7 @@ import { DDayItem, DDayAlertOffset, DDayCategory } from '../types';
 import { initialDDays } from '../data/mealAndDDayData';
 import { getDayTypeInfo } from '../utils/koreanHolidays';
 import { WidgetHead } from './WidgetHead';
+import { CountText } from './fx/CountText';
 
 interface DDayWidgetProps {
   onShowToast: (msg: string) => void;
@@ -470,7 +471,7 @@ export const DDayWidget: React.FC<DDayWidgetProps> = ({ onShowToast }) => {
                         : badgeStyle.className
                     }`}
                   >
-                    {calc.label}
+                    <CountText text={calc.label} />
                   </div>
 
                   <div className="min-w-0 flex-1">

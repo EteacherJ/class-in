@@ -287,6 +287,18 @@ export const ResizableWidgetCard: React.FC<ResizableWidgetCardProps> = React.mem
 
   const isControlled = isCollapsedControlled !== undefined;
   const isCollapsed = isControlled ? isCollapsedControlled : internalCollapsed;
+  // ✨ 접기·펼치기 할 때만 높이를 부드럽게 (크기 조절 중에는 바로바로)
+  const [fxFolding, setFxFolding] = useState(false);
+  const fxFirst = useRef(true);
+  useEffect(() => {
+    if (fxFirst.current) {
+      fxFirst.current = false;
+      return;
+    }
+    setFxFolding(true);
+    const t = window.setTimeout(() => setFxFolding(false), 360);
+    return () => window.clearTimeout(t);
+  }, [isCollapsed]);
 
   // 상단 더블클릭 또는 접기 버튼 클릭 핸들러
   const handleToggleCollapse = (e?: React.MouseEvent) => {
@@ -800,12 +812,14 @@ export const ResizableWidgetCard: React.FC<ResizableWidgetCardProps> = React.mem
           : undefined),
         ...(fillParent ? { width: '100%', height: '100%', minHeight: 0, maxHeight: 'none', gridColumn: undefined } : {}),
       }}
-      className={`relative flex flex-col w-full h-full max-w-none justify-self-stretch ${isFreeMode && !fillParent ? `mx-auto ${getMaxWidthForSpan()}` : ''} ${getSpanClasses()}`}
+      className={`fx-card-wrap relative flex flex-col w-full h-full max-w-none justify-self-stretch ${isFreeMode && !fillParent ? `mx-auto ${getMaxWidthForSpan()}` : ''} ${getSpanClasses()}`}
     >
       <div
         ref={cardRef}
         id={`widget-wrapper-${id}`}
         data-widget-card-id={id}
+        data-fx-busy={isResizing || isDragActive ? '' : undefined}
+        data-fx-folding={fxFolding ? '' : undefined}
         style={{
           ...(!isFreeMode ? { width: '100%', maxWidth: 'none' } : {}),
           ...(isCollapsed
@@ -1342,7 +1356,7 @@ export const ResizableWidgetCard: React.FC<ResizableWidgetCardProps> = React.mem
         {!isCollapsed && (
           <div
             style={contentZoom && contentZoom !== 1 ? { zoom: contentZoom } : undefined}
-            className={`flex-1 w-full overflow-y-auto custom-scrollbar flex flex-col min-h-0 relative ${
+            className={`fx-body flex-1 w-full overflow-y-auto custom-scrollbar flex flex-col min-h-0 relative ${
               isResizing ? 'pointer-events-none select-none' : ''
             }`}
           >
