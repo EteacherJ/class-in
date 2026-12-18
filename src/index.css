@@ -7541,3 +7541,75 @@ html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led [class*="t
 .lwv-lumi { position: absolute; left: 50%; top: -58px; width: 84px; height: 84px; translate: -50% 0; }
 .lwv-lumi .lumi-mochi { width: 100%; height: 100%; }
 .lwv-end { padding-top: 34px; }
+
+/* ✕ 창 종료 버튼 (맨 오른쪽 위 · 독립) */
+.cl-winclose { position: fixed; top: 6px; right: 6px; z-index: 99990; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; border: 1px solid rgba(148, 163, 184, .35); background: rgba(255, 255, 255, .85); color: #475569; cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; backdrop-filter: blur(6px); -webkit-app-region: no-drag; }
+.cl-winclose:hover, .cl-winclose:focus-visible { background: #ef4444; border-color: #dc2626; color: #fff; outline: none; }
+.cl-winclose-tip { position: absolute; top: calc(100% + 6px); right: 0; padding: 4px 8px; border-radius: 8px; background: #1f2937; color: #fff; font: 800 11px/1 'Pretendard', sans-serif; white-space: nowrap; opacity: 0; transform: translateY(-3px); transition: opacity .15s, transform .15s; pointer-events: none; }
+.cl-winclose:hover .cl-winclose-tip, .cl-winclose:focus-visible .cl-winclose-tip { opacity: 1; transform: none; }
+.dark .cl-winclose { background: rgba(30, 41, 59, .85); color: #cbd5e1; }
+.cl-winclose-back { position: fixed; inset: 0; z-index: 99995; background: rgba(15, 23, 42, .35); display: grid; place-items: center; animation: fx-fade .15s ease-out; }
+.cl-winclose-dlg { width: min(360px, 90vw); padding: 22px 22px 18px; border-radius: 20px; background: #fff; color: #1e293b; box-shadow: 0 24px 60px rgba(15, 23, 42, .3); font-family: 'Pretendard', sans-serif; }
+.cl-winclose-dlg b { display: block; font-size: 17px; font-weight: 900; }
+.cl-winclose-dlg p { margin: 8px 0 16px; font-size: 13px; color: #64748b; line-height: 1.5; }
+.cl-winclose-act { display: flex; justify-content: flex-end; gap: 8px; }
+.cl-winclose-act button { height: 38px; padding: 0 16px; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; color: #334155; font-weight: 800; font-size: 13px; cursor: pointer; }
+.cl-winclose-act button.is-danger { background: #ef4444; border-color: #dc2626; color: #fff; }
+.cl-winclose-act button:focus-visible { outline: 3px solid rgba(239, 68, 68, .35); outline-offset: 2px; }
+
+/* ⏰ 접었을 때 미니 시계 위젯 */
+.cl-miniclock {
+  position: relative; width: 250px; padding: 0 0 10px; border-radius: 22px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 10px 30px rgba(30, 27, 75, 0.18), 0 2px 6px rgba(30, 27, 75, 0.08);
+  font-family: 'Pretendard', system-ui, sans-serif; user-select: none;
+  animation: cl-miniclock-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.is-leaving .cl-miniclock { transform: scale(1.12); opacity: 0; }
+@keyframes cl-miniclock-in { from { transform: scale(0.6) translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.cl-miniclock-bar {
+  display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 12px;
+  background: repeating-linear-gradient(-45deg, #ff8fb1 0 9px, #fff 9px 18px, #8fd3ff 18px 27px, #fff 27px 36px);
+  background-size: 51px 24px; animation: cl-miniclock-candy 3s linear infinite;
+}
+@keyframes cl-miniclock-candy { to { background-position: 51px 0; } }
+.cl-miniclock-wx, .cl-miniclock-ap {
+  font: 800 11px/1 inherit; color: #334155; background: rgba(255, 255, 255, 0.92); padding: 3px 8px; border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.cl-miniclock-ap { color: #94a3b8; }
+.cl-miniclock-time {
+  text-align: center; margin-top: 4px; font-weight: 300; font-size: 44px; line-height: 1; letter-spacing: -1px;
+  color: #1e293b; font-variant-numeric: tabular-nums;
+}
+.cl-miniclock-sec { font-size: 20px; font-weight: 400; color: #f97316; margin-left: 4px; }
+.cl-miniclock-lane { position: relative; height: 40px; margin: 2px 10px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.35); }
+.cl-miniclock-walker { position: absolute; bottom: -2px; left: 0; width: 36px; height: 36px; animation: cl-mini-walk 9s ease-in-out infinite; }
+.cl-miniclock-step { position: absolute; inset: 0; animation: cl-mini-bob 0.45s ease-in-out infinite alternate; }
+.cl-miniclock-step .lumi-mochi { width: 100%; height: 100%; display: block; }
+@keyframes cl-mini-walk {
+  0% { left: 0; transform: scaleX(1); } 46% { left: calc(100% - 36px); transform: scaleX(1); }
+  50% { left: calc(100% - 36px); transform: scaleX(-1); } 96% { left: 0; transform: scaleX(-1); } 100% { left: 0; transform: scaleX(1); }
+}
+@keyframes cl-mini-bob { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-3px) rotate(4deg); } }
+.cl-miniclock-umbrella { position: absolute; width: 30px; height: 30px; left: 10px; top: -22px; z-index: 2; }
+.cl-miniclock-flakes i { position: absolute; top: -6px; font-style: normal; font-size: 9px; color: #93c5fd; animation: cl-mini-flake 2.2s linear infinite; }
+@keyframes cl-mini-flake { from { transform: translateY(-4px); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(40px) rotate(180deg); opacity: 0; } }
+.wx-rain .cl-miniclock-lane::before {
+  content: ''; position: absolute; inset: 0; opacity: 0.35;
+  background: repeating-linear-gradient(105deg, transparent 0 10px, #60a5fa 10px 11px); animation: cl-mini-rain 0.6s linear infinite;
+}
+@keyframes cl-mini-rain { to { background-position: -12px 24px; } }
+.cl-miniclock-neon {
+  text-align: center; margin-top: 6px; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #f472b6;
+  text-shadow: 0 0 4px #f9a8d4, 0 0 9px #ec4899, 0 0 16px #a855f7; animation: cl-mini-neon 1.8s ease-in-out infinite;
+}
+@keyframes cl-mini-neon {
+  0%, 100% { opacity: 1; filter: brightness(1); } 45% { opacity: 0.85; filter: brightness(1.35); }
+  50% { opacity: 0.4; } 54% { opacity: 1; filter: brightness(1.5); }
+}
+.mini-window .cl-miniclock { margin: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .cl-miniclock-walker, .cl-miniclock-step, .cl-miniclock-neon, .cl-miniclock-bar, .cl-miniclock-flakes i { animation: none !important; }
+}

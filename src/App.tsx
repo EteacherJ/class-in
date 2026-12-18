@@ -133,6 +133,7 @@ import { MochiBody } from './components/MochiCharacter';
 import { DuskBackdrop } from './components/DuskBackdrop';
 import { createPortal } from 'react-dom';
 import { DynamicIsland } from './components/DynamicIsland';
+import { WindowCloseButton } from './components/WindowCloseButton';
 
 /** 데스크톱 앱 창 재질: 'vibrancy'(맥 흐림) / 'acrylic'(윈도우11 흐림) / 'transparent'(선명 투명) / 'none'(웹·윈도우10) */
 const WINDOW_GLASS: 'vibrancy' | 'acrylic' | 'transparent' | 'none' = (() => {
@@ -4737,7 +4738,14 @@ export default function App() {
 
   const collapseDashboard = useCallback(() => {
     if (collapsePhase !== 'none') return;
-    const pt = { x: window.innerWidth - 70, y: 64 };
+    // 미니 시계가 떠 있을 자리(오른쪽 위)로 접혀 들어가요
+    const pt = (() => {
+      try {
+        const p = JSON.parse(localStorage.getItem('class_mini_inpage_pos') || 'null');
+        if (p && Number.isFinite(p.x)) return { x: p.x + 130, y: p.y + 70 };
+      } catch {}
+      return { x: window.innerWidth - 170, y: 90 };
+    })();
     setDoorPoint(pt);
     document.documentElement.style.setProperty('--cl-tx', `${pt.x}px`);
     document.documentElement.style.setProperty('--cl-ty', `${pt.y}px`);
@@ -7606,16 +7614,10 @@ export default function App() {
         </div>
       )}
       <StickerModeOverlay open={stickerEditing} onAddImage={() => setStickerPickNonce((n) => n + 1)} onExit={() => setStickerEditing(false)} />
-      {(collapsePhase === 'out' || collapsePhase === 'in') &&
-        createPortal(
-          <div className="cl-door-overlay" style={{ left: doorPoint.x, top: doorPoint.y }}>
-            <LumiDoor state="open" size={110} />
-          </div>,
-          document.body
-        )}
       {collapsePhase === 'mini' && !miniApi?.enter && createPortal(<MiniLumiWindow inPage onRestore={(p) => expandDashboard(p)} />, document.body)}
       {showIntro && <IntroSplash onStart={lockAfterIntro} onDone={() => setShowIntro(false)} />}
       <ShortcutHelpModal isOpen={isShortcutHelpOpen} onClose={() => setIsShortcutHelpOpen(false)} />
+      <WindowCloseButton onToast={showToast} />
 
       {isMacApp && (
         <div className="cl-win-drag" aria-hidden title="끌어서 창 옮기기">
