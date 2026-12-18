@@ -40,7 +40,15 @@ import {
   FileText,
   ClipboardList,
   Clock,
+  CalendarClock,
+  Hand,
+  UserStar,
+  BookCheck,
+  Flag,
+  X as XIcon,
 } from 'lucide-react';
+import { useSeq } from '../utils/seqTimer';
+import type { Student } from '../types';
 import type { PopRect } from '../utils/widgetPopup';
 
 export const FIXED_LAYOUT_KEY = 'class_fixed_layout_v1';
@@ -78,6 +86,36 @@ const RAIL_ICON: Record<string, React.ComponentType<{ className?: string; stroke
   messenger: Mail,
   photo: ImageIcon,
   drafting: FileText,
+};
+type IconC = React.ComponentType<{ className?: string; strokeWidth?: number }>;
+/** 목록 + 타이머 (순차 타이머) — 루시드 아이콘과 같은 선 규격 */
+const ListTimerIcon: IconC = ({ className, strokeWidth = 2 }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M3 5h8M3 10h6M3 15h4M3 20h4" />
+    <circle cx="16.5" cy="14.5" r="5.5" />
+    <path d="M16.5 11.8v2.9l1.9 1.2M15 7h3" />
+  </svg>
+);
+/** v1.1.74 · 아이콘 레일: 16개 대표 아이콘 (선 아이콘 통일 · 서로 헷갈리지 않게) */
+const RAIL_ICON2: Record<string, IconC> = {
+  ...RAIL_ICON,
+  timetable: CalendarClock,
+  'subject-timetable': CalendarClock,
+  noise: Volume2,
+  picker: Hand,
+  meal: Utensils,
+  seqtimer: ListTimerIcon,
+  attendance: ClipboardCheck,
+  seating: Armchair,
+  roles: UserStar,
+  homework: BookCheck,
+  postit: Flag,
+  calendar: CalendarDays,
+  agenda: Pin,
+  dday: Target,
+  observation: NotebookPen,
+  ideanote: Lightbulb,
+  schoolInfo: School,
 };
 const RAIL_GROUP: Record<string, string> = {
   timetable: '수업', 'subject-timetable': '수업', timer: '수업', clock: '수업', seqtimer: '수업', noise: '수업', picker: '수업', youtube: '수업', meal: '수업',
@@ -140,6 +178,8 @@ const overlapArea = (a: FRect, b: FRect) =>
 
 interface Props {
   ids: string[];
+  /** 알림 점(출결 미완료) 계산용 */
+  students?: Student[];
   getTitle: (id: string) => string;
   getEmoji: (id: string) => string;
   /** 위젯 카드 (fillParent 로 틀을 꽉 채움). onFold = 캔디바로 접기 */
@@ -154,6 +194,7 @@ interface Props {
 
 export const FixedWidgetStage: React.FC<Props> = ({
   ids,
+  students,
   getTitle,
   getEmoji,
   renderCard,
@@ -351,6 +392,155 @@ export const FixedWidgetStage: React.FC<Props> = ({
   }, [layout, ids]);
 
   const activeSet = new Set(shownIds);
+
+  // ── 🧭 아이콘 레일 + 슬라이드 패널 (v1.1.74) ──
+  const railRef = useRef<HTMLElement>(null);
+  // 가장 긴 제목 막대 너비 → 패널이 그 바로 오른쪽에서 열려요 (선택한 제목 막대가 패널과 이어지는 손잡이)
+  const [tabW, setTabW] = useState(200);
+  useLayoutEffect(() => {
+    const labels = railRef.current?.querySelectorAll<HTMLElement>('.cl-rail-label');
+    if (!labels?.length) return;
+    let m = 0;
+    labels.forEach((l) => (m = Math.max(m, l.scrollWidth)));
+    if (m && Math.abs(m - tabW) > 1) setTabW(Math.min(260, Math.max(150, m)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
+  const [panelId, setPanelId] = useState<string | null>(null);
+  // 새로 붙인 패널도 미끄러져 나오게: 한 프레임 뒤에 열림 상태를 켜요
+  const [shownPanel, setShownPanel] = useState<string | null>(null);
+  useEffect(() => {
+    if (!panelId) {
+      setShownPanel(null);
+      return;
+    }
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => (r2 = requestAnimationFrame(() => setShownPanel(panelId))));
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+    };
+  }, [panelId]);
+  // 한 번 연 위젯은 패널을 닫아도 화면 뒤에 살아 있어요 (상태 유지 · 타이머·소음 측정 계속)
+  const [kept, setKept] = useState<string[]>([]);
+  const keepIds = kept.filter((k) => ids.includes(k) && !activeSet.has(k));
+  const dropKeep = (id: string) => setKept((k) => k.filter((x) => x !== id));
+  const closePanel = (focusIcon = false) => {
+    setPanelId((cur) => {
+      if (cur && focusIcon) window.setTimeout(() => railRef.current?.querySelector<HTMLElement>(`[data-rail-btn="${cur}"]`)?.focus(), 0);
+      return null;
+    });
+  };
+  const flashStage = (id: string) => {
+    bringFront(id);
+    const el = stageRef.current?.querySelector<HTMLElement>(`[data-fx-frame="${id}"]`);
+    if (!el) return;
+    el.classList.remove('is-flash');
+    void el.offsetWidth;
+    el.classList.add('is-flash');
+    window.setTimeout(() => el.classList.remove('is-flash'), 900);
+  };
+  const onRailClick = (id: string) => {
+    if (activeSet.has(id)) {
+      // 이미 본문에 펼쳐 둔 위젯: 새로 만들지 않고 본문의 그 위젯을 반짝 보여 줘요
+      closePanel();
+      flashStage(id);
+      onToast?.(`📌 ${getTitle(id)}은(는) 본문에 펼쳐져 있어요`);
+      return;
+    }
+    if (panelId === id) return closePanel();
+    if (popup) onClosePopup();
+    setKept((k) => (k.includes(id) ? k : [...k, id]));
+    setPanelId(id);
+  };
+  // 위젯이 본문으로 옮겨지거나 꺼지면 패널도 정리
+  useEffect(() => {
+    if (panelId && (!ids.includes(panelId) || activeSet.has(panelId))) setPanelId(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids, layout, panelId]);
+  // 닫기: Esc · 바깥 누르기 (위젯이 띄운 팝업·모달 안을 누를 때는 그대로)
+  useEffect(() => {
+    if (!panelId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('[aria-modal="true"]:not([data-fx-panel])')) return;
+      e.preventDefault();
+      closePanel(true);
+    };
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (!t || !t.isConnected) return;
+      if (t.closest('[data-fx-panel], [data-rail]')) return;
+      if (t.closest('[role="dialog"], [aria-modal="true"], .fixed, [data-radix-popper-content-wrapper], [data-teacher-only]')) return;
+      closePanel();
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onDown, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panelId]);
+  // 키보드: ↑↓ 로 아이콘 사이 이동, Home/End
+  const onRailKey = (e: React.KeyboardEvent) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    const list = Array.from(railRef.current?.querySelectorAll<HTMLElement>('[data-rail-btn]') || []);
+    const i = list.indexOf(document.activeElement as HTMLElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const n = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : Math.max(0, Math.min(list.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
+    list[n]?.focus();
+  };
+
+  // ── 알림 점: 동작 중(타이머·소음) · 확인할 일(출결 미완료 · 임박한 D-Day) ──
+  const seq = useSeq();
+  const [noiseOn, setNoiseOn] = useState<boolean>(() => !!(window as any).__classinNoiseOn);
+  useEffect(() => {
+    const on = (e: Event) => setNoiseOn(!!(e as CustomEvent<boolean>).detail);
+    window.addEventListener('classin:noise-state', on);
+    return () => window.removeEventListener('classin:noise-state', on);
+  }, []);
+  const [ddaySoon, setDdaySoon] = useState<number | null>(null);
+  useEffect(() => {
+    const calc = () => {
+      try {
+        const list = JSON.parse(localStorage.getItem('class_dday_items') || '[]');
+        const d0 = new Date();
+        d0.setHours(0, 0, 0, 0);
+        let best: number | null = null;
+        for (const it of list || []) {
+          if (!it?.targetDate) continue;
+          const d = new Date(String(it.targetDate).slice(0, 10) + 'T00:00:00');
+          const days = Math.round((d.getTime() - d0.getTime()) / 86400000);
+          if (days >= 0 && days <= 3 && (best === null || days < best)) best = days;
+        }
+        setDdaySoon(best);
+      } catch {
+        setDdaySoon(null);
+      }
+    };
+    calc();
+    const t = window.setInterval(calc, 60000);
+    window.addEventListener('storage', calc);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener('storage', calc);
+    };
+  }, []);
+  const unchecked = useMemo(() => {
+    if (!students?.length) return 0;
+    const day = new Date().getDay();
+    if (day === 0 || day === 6) return 0;
+    return students.filter((st: any) => st.attendance === 'absent' && !st.reasonCategory && !st.attendanceReasonCategory && !st.longTermRange).length;
+  }, [students]);
+  const badgeOf = (id: string): { kind: string; tone: 'run' | 'todo' | 'soon'; text?: string; label: string } | null => {
+    const b = baseId(id);
+    if (b === 'seqtimer' && seq.running) return { kind: 'run', tone: 'run', label: '동작 중' };
+    if (b === 'noise' && noiseOn) return { kind: 'run', tone: 'run', label: '측정 중' };
+    if (b === 'attendance' && unchecked > 0) return { kind: 'todo', tone: 'todo', text: unchecked > 99 ? '99+' : String(unchecked), label: `출결 미확인 ${unchecked}명` };
+    if (b === 'dday' && ddaySoon !== null) return { kind: 'soon', tone: 'soon', label: ddaySoon === 0 ? '오늘 D-Day' : `D-${ddaySoon} 임박` };
+    return null;
+  };
   // ✨ 접을 때 바로 사라지지 않고 0.22초 동안 부드럽게 작아지며 사라져요
   //    (같은 위젯 화면을 그대로 잠깐 더 두었다가 지워요 — 다시 만들지 않아서 기능에 영향 없음)
   const prevShownRef = useRef<string[]>(shownIds);
@@ -384,87 +574,93 @@ export const FixedWidgetStage: React.FC<Props> = ({
   const { W, H } = size;
 
   return (
-    <div className="cl-fixed" data-fixed-area data-popup-region>
-      {/* 🍬 왼쪽 캔디바 */}
-      <nav className="cl-fx-rail" aria-label="위젯 목록" data-fx-rail style={{ ['--fx-n' as any]: Math.max(1, ids.length) }}>
-        {railGroups.map(([g, gIds]) => (
-          <React.Fragment key={g}>
-            {railGroups.length > 1 && <span className="cl-fx-group">{g}</span>}
-        {gIds.map((id) => {
-          const on = activeSet.has(id);
-          const isFull = layout.full === id;
-          return (
-            <div
-              key={id}
-              className={`cl-fx-bar ${on ? 'is-on' : ''} ${isFull ? 'is-full' : ''}`}
-              data-fx-bar={id}
-              role="button"
-              tabIndex={0}
-              aria-pressed={on}
-              title={`${on ? `${getTitle(id)} 접기` : `${getTitle(id)} 펼치기 (1/4 크기)`} · 두 번 누르면 크게 보기`}
-              onClick={(e) => {
-                if (e.detail > 1) return; // 두 번째 누름은 아래 더블클릭에서 처리
-                lastClickRef.current = { id, wasOn: on };
-                toggleOpen(id);
-              }}
-              onDoubleClick={(e) => {
-                // v1.1.66: 두 번 누르면 오른쪽 영역 전체로 크게 (다시 두 번 누르면 원래대로)
-                e.preventDefault();
-                const lc = lastClickRef.current;
-                if (lc && lc.id === id && lc.wasOn) toggleOpen(id); // 첫 번째 누름으로 접힌 것을 되돌려요
-                lastClickRef.current = null;
-                toggleFull(id);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  toggleOpen(id);
-                }
-              }}
-            >
-              <span className="cl-fx-bar-label">
-                {(() => {
-                  const Ic = RAIL_ICON[baseId(id)];
-                  return Ic ? <Ic className="cl-fx-ic" strokeWidth={2} /> : <i aria-hidden>{getEmoji(id)}</i>;
-                })()}
-                <b>{getTitle(id)}</b>
-              </span>
-              <span className="cl-fx-bar-tools">
+    <div className="cl-fixed" data-fixed-area data-popup-region style={{ ['--rail-tab' as any]: `${tabW}px` }}>
+      {/* 🧭 v1.1.74 · 아이콘 레일: 평소엔 아이콘만, 올리거나 포커스하면 엣지 핸들처럼 제목이 펼쳐져요 */}
+      <nav className="cl-rail" aria-label="위젯 목록" data-fx-rail data-rail ref={railRef} onKeyDown={onRailKey}>
+        <div className="cl-rail-scroll">
+        {railGroups.map(([g, gIds], gi) => (
+          <div key={g} className="cl-rail-group" role="group" aria-label={`${g} 위젯`}>
+            {gi > 0 && <span className="cl-rail-sep" aria-hidden />}
+            {gIds.map((id) => {
+              const Ic = RAIL_ICON2[baseId(id)];
+              const title = getTitle(id).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '');
+              const selected = panelId === id;
+              const onStage = activeSet.has(id);
+              const bd = badgeOf(id);
+              return (
                 <button
+                  key={id}
                   type="button"
-                  className="cl-fx-tool"
-                  data-fx-toggle={id}
-                  title={on ? '접기' : '펼치기 (오른쪽 1/4 크기)'}
-                  aria-label={on ? `${getTitle(id)} 접기` : `${getTitle(id)} 펼치기`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleOpen(id);
-                  }}
-                >
-                  {on ? <ChevronsLeft className="w-4 h-4" strokeWidth={2.4} /> : <ChevronsRight className="w-4 h-4" strokeWidth={2.4} />}
-                </button>
-                <button
-                  type="button"
-                  className="cl-fx-tool"
-                  data-fx-full={id}
-                  title={isFull ? '전체 화면 끝내기' : '전체 화면 (오른쪽 영역 가득)'}
-                  aria-label={isFull ? `${getTitle(id)} 전체 화면 끝내기` : `${getTitle(id)} 전체 화면`}
-                  onClick={(e) => {
-                    e.stopPropagation();
+                  className={`cl-rail-btn ${selected ? 'is-sel' : ''} ${onStage ? 'is-stage' : ''}`}
+                  data-fx-bar={id}
+                  data-rail-btn={id}
+                  aria-label={title + (bd ? ` · ${bd.label}` : '') + (onStage ? ' · 본문에 펼쳐져 있어요' : '')}
+                  aria-expanded={selected}
+                  aria-controls={selected ? 'cl-rail-panel' : undefined}
+                  onClick={() => onRailClick(id)}
+                  onDoubleClick={(e) => {
+                    // 예전처럼 두 번 누르면 본문 전체로 크게 (패널은 닫아요)
+                    e.preventDefault();
+                    closePanel();
                     toggleFull(id);
                   }}
                 >
-                  {isFull ? <Minimize2 className="w-3.5 h-3.5" strokeWidth={2.4} /> : <Maximize2 className="w-3.5 h-3.5" strokeWidth={2.4} />}
+                  <span className="cl-rail-ic" aria-hidden>
+                    {Ic ? <Ic className="cl-rail-svg" strokeWidth={1.9} /> : <i>{getEmoji(id)}</i>}
+                  </span>
+                  <span className="cl-rail-label" aria-hidden>
+                    {title}
+                  </span>
+                  {bd && (
+                    <span className={`cl-rail-badge is-${bd.tone} ${bd.text ? 'has-num' : ''}`} data-rail-badge={bd.kind} aria-hidden>
+                      {bd.text}
+                    </span>
+                  )}
                 </button>
-              </span>
-              {on && <Eye className="cl-fx-eye" strokeWidth={2.2} aria-label="화면에 펼침" />}
-            </div>
-          );
-        })}
-          </React.Fragment>
+              );
+            })}
+          </div>
         ))}
         {ids.length === 0 && <p className="cl-fx-empty">켜 둔 위젯이 없어요</p>}
+        </div>
       </nav>
+
+      {/* 📂 슬라이드 패널: 레일 오른쪽에서 펼쳐져요 (본문 위에 겹쳐 뜸 · 한 번에 하나) */}
+      <div className={`cl-rail-panels ${panelId ? 'is-open' : ''}`} aria-hidden={!panelId}>
+        {keepIds.map((id) => {
+          const open = panelId === id;
+          const slid = shownPanel === id;
+          return (
+            <section
+              key={id}
+              id={open ? 'cl-rail-panel' : undefined}
+              className={`cl-rail-panel ${open ? 'is-mounted' : ''} ${slid ? 'is-open' : ''}`}
+              data-fx-panel={id}
+              role="dialog"
+              aria-modal="false"
+              aria-label={`${getTitle(id)} 패널`}
+              aria-hidden={!open}
+              inert={!open ? ('' as any) : undefined}
+            >
+              <header className="cl-rail-panel-head">
+                <b>{getTitle(id)}</b>
+                <span className="cl-rail-panel-tools">
+                  <button type="button" className="cl-rail-tool" data-panel-pin={id} onClick={() => { closePanel(); dropKeep(id); openQuarter(id); }} title="본문 1/4 칸에 펼쳐 두기">
+                    <ChevronsRight className="w-4 h-4" strokeWidth={2.2} /> 본문에
+                  </button>
+                  <button type="button" className="cl-rail-tool" onClick={() => { closePanel(); dropKeep(id); toggleFull(id); }} title="본문 전체로 크게 보기" aria-label="본문 전체로 크게 보기">
+                    <Maximize2 className="w-3.5 h-3.5" strokeWidth={2.2} />
+                  </button>
+                  <button type="button" className="cl-rail-tool is-close" data-panel-close onClick={() => closePanel(true)} aria-label="패널 닫기" title="닫기 (Esc)">
+                    <XIcon className="w-4 h-4" strokeWidth={2.4} />
+                  </button>
+                </span>
+              </header>
+              <div className="cl-rail-panel-body">{renderCard(id, () => closePanel(true))}</div>
+            </section>
+          );
+        })}
+      </div>
 
       {/* 🖼 오른쪽 위젯 영역 (스크롤 없음) */}
       <div className={`cl-fx-stage ${animating ? 'is-anim' : ''}`} ref={stageRef} data-fx-stage>
