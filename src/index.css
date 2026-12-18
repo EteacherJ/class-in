@@ -6997,3 +6997,405 @@ html:not(.dark)[data-ui-skin="soft-liquid"] .cl-fx-group { color: #9AA1AC; }
 html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dock { background: var(--sl-bg) !important; box-shadow: var(--sl-raise) !important; border: 0 !important; }
 html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dock [data-dock-btn] { color: #4B5160 !important; }
 html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dock [data-dock-btn]:hover { background: rgba(242, 106, 46, .1) !important; color: #E4561E !important; }
+
+
+/* =========================================================================
+   🤍 Class in 2.0 — 소프트 리퀴드 v2: 퓨어 화이트 + 주황 하나로 통일
+   (회색 뉴모피즘 → 흰 바탕 · 흰 카드 · 아주 옅은 그림자 · 주황 포인트)
+   ========================================================================= */
+html[data-ui-skin="soft-liquid"] {
+  --sl-bg: #FFFFFF;
+  --sl-well: #F5F6F8;
+  --sl-line: #EEF0F3;
+  --sl-ink: #1F2328;
+  --sl-sub: #6B7280;
+  --sl-raise: 0 1px 2px rgba(17, 24, 39, .04), 0 12px 32px rgba(17, 24, 39, .07);
+  --sl-raise-sm: 0 1px 2px rgba(17, 24, 39, .05), 0 4px 12px rgba(17, 24, 39, .06);
+  --sl-press: inset 0 1px 2px rgba(17, 24, 39, .06);
+  --cl-panel-a: #FF9A5C; --cl-panel-b: #F26A2E; --cl-panel-deep: #C2410C; --cl-panel-line: rgba(255, 255, 255, 0.3); --cl-panel-shadow: rgba(242, 106, 46, 0.25); --cl-panel-accent: #FFF4EC;
+  --cl-tabbar: #FFFFFF; --cl-tabbar-line: #EEF0F3; --cl-tab-ink: #4B5160; --cl-tab-on-ink: #E4561E;
+}
+html:not(.dark)[data-ui-skin="soft-liquid"] body, html:not(.dark)[data-ui-skin="soft-liquid"] #root { background-color: #FFFFFF; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root.has-theme-bg::before { background-image: none !important; background-color: #FFFFFF !important; }
+html.ci-seamless:not(.dark)[data-ui-skin='soft-liquid'] { --shell-bg: #FFFFFF; --shell-ring: #EEF0F3; --shell-shadow: none; --seam-card-shadow: var(--sl-raise); --seam-card-shadow-hover: 0 2px 4px rgba(17,24,39,.05), 0 18px 40px rgba(17,24,39,.09); }
+html[data-ui-skin="soft-liquid"] .cl-fixed { --fx-bg: #FFFFFF; --fx-ink: #3A3F47; }
+html:not(.dark)[data-ui-skin="soft-liquid"] [data-widget-card-id] { background: #FFFFFF !important; border: 1px solid var(--sl-line) !important; border-radius: 26px !important; box-shadow: var(--sl-raise) !important; }
+html[data-ui-skin="soft-liquid"] .sl-stripe::after { background: #E5E7EB; box-shadow: none; }
+
+/* 안쪽 상자: 흰 카드 안에서는 옅은 회색 우물(눌린 칸) */
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80, .bg-white\/70, .bg-white\/60):not([data-widget-card-id]):not(.cl-more-menu):not(.sp-modal) { background-color: #FFFFFF !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] [data-widget-card-id] :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80, .bg-slate-50, .bg-gray-50):is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-3xl) { background-color: var(--sl-well) !important; box-shadow: none !important; border-color: transparent !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100, .bg-zinc-50, .bg-neutral-50, .bg-\[\#F8FAFC\], .bg-\[\#F4F5F7\]) { background-color: var(--sl-well) !important; }
+
+/* 공통 머리 · 단추 (흰 바탕용으로 다시) */
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-ic { background: #FFF4EC; color: #F26A2E; box-shadow: none; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-btn { background: #FFFFFF; border: 1px solid var(--sl-line); box-shadow: var(--sl-raise-sm); color: #3A3F47; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-seg { background: var(--sl-well); box-shadow: none; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-seg > button.is-on { background: #FFFFFF; color: #E4561E; box-shadow: var(--sl-raise-sm); }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-more-btn { background: #FFFFFF; border: 1px solid var(--sl-line); box-shadow: none; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-stat { background: var(--sl-well); box-shadow: none; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-stat b, html:not(.dark)[data-ui-skin="soft-liquid"] .wg-stat.is-warn b, html:not(.dark)[data-ui-skin="soft-liquid"] .wg-stat.is-ok b { color: #1F2328; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-stat.is-ok b { color: #E4561E; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wg-progress { background: var(--sl-well); box-shadow: none; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-fixed .cl-fx-bar { background: #FFFFFF !important; border: 1px solid var(--sl-line) !important; box-shadow: none !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-fixed .cl-fx-bar.is-on { background: #FFF4EC !important; border-color: transparent !important; box-shadow: inset 4px 0 0 #F26A2E !important; color: #C2410C; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dock { background: #FFFFFF !important; border: 1px solid var(--sl-line) !important; box-shadow: var(--sl-raise) !important; }
+
+/* 🎨 색 통일: 여러 색(초록·파랑·보라·분홍·노랑…) → 회색 + 주황 하나로 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-emerald-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-green-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-teal-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-cyan-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-sky-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-blue-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-indigo-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-violet-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-purple-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-fuchsia-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-pink-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-rose-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-red-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-lime-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-yellow-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-amber-50"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-emerald-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-green-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-teal-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-cyan-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-sky-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-blue-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-indigo-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-violet-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-purple-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-fuchsia-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-pink-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-rose-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-red-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-lime-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-yellow-100"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-amber-100"] { background-color: #F6F7F9 !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-emerald-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-green-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-teal-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-cyan-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-sky-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-blue-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-indigo-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-violet-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-purple-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-fuchsia-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-pink-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-rose-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-red-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-lime-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-yellow-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-amber-200"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-emerald-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-green-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-teal-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-cyan-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-sky-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-blue-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-indigo-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-violet-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-purple-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-fuchsia-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-pink-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-rose-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-red-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-lime-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-yellow-300"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-amber-300"] { background-color: #FFE6D6 !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-emerald-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-emerald-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-emerald-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-emerald-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-green-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-green-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-green-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-green-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-teal-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-teal-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-teal-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-teal-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-cyan-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-cyan-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-cyan-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-cyan-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-sky-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-sky-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-sky-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-sky-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-blue-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-blue-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-blue-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-blue-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-indigo-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-indigo-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-indigo-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-indigo-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-violet-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-violet-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-violet-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-violet-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-purple-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-purple-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-purple-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-purple-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-fuchsia-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-fuchsia-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-fuchsia-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-fuchsia-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-pink-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-pink-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-pink-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-pink-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-rose-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-rose-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-rose-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-rose-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-red-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-red-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-red-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-red-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-lime-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-lime-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-lime-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-lime-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-yellow-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-yellow-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-yellow-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-yellow-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-amber-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-amber-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-amber-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-amber-700"] { background: linear-gradient(135deg, #FF9A5C 0%, #F26A2E 60%, #E4561E 100%) !important; color: #FFFFFF !important; border-color: transparent !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-emerald-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-emerald-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-emerald-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-green-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-green-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-green-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-teal-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-teal-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-teal-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-cyan-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-cyan-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-cyan-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-sky-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-sky-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-sky-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-blue-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-blue-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-blue-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-indigo-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-indigo-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-indigo-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-violet-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-violet-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-violet-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-purple-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-purple-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-purple-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-fuchsia-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-fuchsia-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-fuchsia-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-pink-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-pink-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-pink-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-rose-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-rose-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-rose-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-red-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-red-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-red-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-lime-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-lime-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-lime-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-yellow-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-yellow-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-yellow-600"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-amber-400"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-amber-500"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-amber-600"] { color: #E4561E !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-emerald-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-emerald-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-emerald-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-green-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-green-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-green-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-teal-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-teal-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-teal-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-cyan-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-cyan-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-cyan-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-sky-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-sky-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-sky-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-blue-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-blue-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-blue-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-indigo-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-indigo-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-indigo-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-violet-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-violet-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-violet-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-purple-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-purple-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-purple-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-fuchsia-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-fuchsia-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-fuchsia-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-pink-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-pink-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-pink-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-rose-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-rose-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-rose-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-red-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-red-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-red-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-lime-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-lime-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-lime-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-yellow-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-yellow-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-yellow-900"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-amber-700"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-amber-800"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="text-amber-900"] { color: #2B2F36 !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-emerald-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-green-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-teal-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-cyan-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-sky-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-blue-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-indigo-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-violet-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-purple-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-fuchsia-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-pink-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-rose-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-red-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-lime-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-yellow-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="border-amber-"] { border-color: #EEF0F3 !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-emerald-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-green-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-teal-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-cyan-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-sky-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-blue-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-indigo-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-violet-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-purple-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-fuchsia-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-pink-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-rose-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-red-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-lime-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-yellow-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="ring-amber-"] { --tw-ring-color: rgba(242, 106, 46, .35) !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-emerald-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-green-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-teal-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-cyan-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-sky-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-blue-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-indigo-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-violet-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-purple-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-fuchsia-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-pink-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-rose-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-red-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-lime-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-yellow-"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-amber-"] {
+  --tw-gradient-from: #FFFFFF !important; --tw-gradient-via: #FFFFFF !important; --tw-gradient-to: #FFFFFF !important; --tw-gradient-stops: #FFFFFF, #FFFFFF !important; }
+/* 흰 글씨가 흰 바탕 위에 놓이지 않게: 옅게 바뀐 그라데이션 칸 안의 흰 글씨는 진하게 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-"]:not([class*="bg-"][class*="-500"]) .text-white { color: #1F2328 !important; }
+
+/* 옅은 투명 색칠(bg-색-500/15 등)은 주황 옅은 물빛 + 주황 아이콘 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-emerald-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-emerald-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-emerald-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-green-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-green-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-green-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-teal-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-teal-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-teal-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-cyan-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-cyan-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-cyan-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-sky-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-sky-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-sky-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-blue-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-blue-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-blue-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-indigo-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-indigo-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-indigo-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-violet-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-violet-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-violet-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-purple-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-purple-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-purple-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-fuchsia-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-fuchsia-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-fuchsia-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-pink-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-pink-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-pink-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-rose-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-rose-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-rose-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-red-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-red-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-red-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-lime-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-lime-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-lime-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-yellow-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-yellow-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-yellow-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-amber-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-amber-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-amber-600/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-orange-400/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-orange-500/"],
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="bg-orange-600/"] { background: #FFF4EC !important; color: #E4561E !important; box-shadow: none !important; }
+/* 흰 바탕으로 바뀐 그라데이션 칸 안의 흰 글씨 → 진한 글씨 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-"] .text-white:not([class*="bg-"]), html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-"] [class*="text-white/"]:not([class*="bg-"]) { color: #1F2328 !important; text-shadow: none !important; filter: none !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root [class*="from-"] [class*="drop-shadow"] { filter: none !important; }
+
+/* 바탕 전체 흰색 */
+html:not(.dark)[data-ui-skin="soft-liquid"] body { background-color: #FFFFFF !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root { background-color: #FFFFFF !important; }
+
+/* 넘김 시계: 검은 칸 → 옅은 회색 칸 · 진한 숫자 · 초는 주황 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .fc-card .fc-half { background: #F5F6F8 !important; box-shadow: none !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .fc-card .fc-num { color: #1F2328 !important; text-shadow: none !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .fc-card.is-secs .fc-num { color: #F26A2E !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .fc-card .fc-body::after, html:not(.dark)[data-ui-skin="soft-liquid"] .fc-card::after { background: rgba(255,255,255,.9) !important; }
+
+/* 하단 독: 흰 알약 + 회색 아이콘 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dock-pouch { background: #F5F6F8 !important; border-color: transparent !important; box-shadow: none !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dock svg { color: #4B5160 !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dock [data-dock-btn][class*="act"] svg, html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dock [data-dock-btn]:hover svg { color: #E4561E !important; }
+
+/* 바깥 테두리(창 가장자리)까지 흰색 · 포스트잇도 노랑 대신 흰 종이 + 주황 머리띠 */
+html:not(.dark)[data-ui-skin="soft-liquid"], html:not(.dark)[data-ui-skin="soft-liquid"] body { background: #FFFFFF !important; background-image: none !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] body::before, html:not(.dark)[data-ui-skin="soft-liquid"] body::after { background: none !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] [class*="bg-amber-100/"], html:not(.dark)[data-ui-skin="soft-liquid"] [class*="bg-yellow-100/"], html:not(.dark)[data-ui-skin="soft-liquid"] [class*="bg-yellow-50/"], html:not(.dark)[data-ui-skin="soft-liquid"] [class*="bg-amber-50/"] { background: #FFFFFF !important; border: 1px solid #EEF0F3 !important; box-shadow: 0 1px 2px rgba(17,24,39,.04), 0 10px 26px rgba(17,24,39,.06) !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] [class*="bg-amber-200/"], html:not(.dark)[data-ui-skin="soft-liquid"] [class*="bg-yellow-200/"] { background: #FFF4EC !important; }
+/* 날씨 노을 배경 · 메쉬 배경 끄기 → 온전한 흰 바탕 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dusk, html:not(.dark)[data-ui-skin="soft-liquid"] .lg-mesh-bg { display: none !important; }
+/* 메모 카드(포스트잇): 색 종이 → 흰 종이 + 주황 왼쪽 띠 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .memo-card-item { background-color: #FFFFFF !important; border: 1px solid #EEF0F3 !important; box-shadow: inset 4px 0 0 #F26A2E, 0 1px 2px rgba(17,24,39,.04), 0 8px 22px rgba(17,24,39,.06) !important; border-radius: 16px !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .wx-more { color: #E4561E !important; border-color: #FFD3B8 !important; background: #FFF8F3 !important; }
