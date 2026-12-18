@@ -7399,3 +7399,10 @@ html:not(.dark)[data-ui-skin="soft-liquid"] .cl-dusk, html:not(.dark)[data-ui-sk
 /* 메모 카드(포스트잇): 색 종이 → 흰 종이 + 주황 왼쪽 띠 */
 html:not(.dark)[data-ui-skin="soft-liquid"] .memo-card-item { background-color: #FFFFFF !important; border: 1px solid #EEF0F3 !important; box-shadow: inset 4px 0 0 #F26A2E, 0 1px 2px rgba(17,24,39,.04), 0 8px 22px rgba(17,24,39,.06) !important; border-radius: 16px !important; }
 html:not(.dark)[data-ui-skin="soft-liquid"] .wx-more { color: #E4561E !important; border-color: #FFD3B8 !important; background: #FFF8F3 !important; }
+
+/* 💡 전광판(LED) 글씨는 통일 색에서 빼요: 고른 네온 색(시안·핑크·옐로·그린)과 빛번짐이 서로 맞게 */
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led .text-cyan-400 { color: #22d3ee !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led .text-pink-400 { color: #f472b6 !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led .text-emerald-400 { color: #34d399 !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led .text-amber-300 { color: #fcd34d !important; }
+html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led [class*="text-"] { background: none !important; }
