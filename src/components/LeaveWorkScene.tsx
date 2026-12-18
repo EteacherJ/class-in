@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import type { ClassConfig } from '../types';
 import { pickLeaveMessage, SEASON_EMOJI, seasonOf, toLeaveWx } from '../utils/leaveMessages';
 import { lightTodayStar, readStars, type SchoolDayInputs } from '../utils/schoolDays';
+import { LEAVE_VIDEOS, leaveVideoSrc, pickLeaveVideo, readLeaveWeather, isLeaveVideoEnabled, type LeaveVideoId } from '../utils/leaveVideos';
 
 /**
  * ============================================================================
@@ -204,7 +205,7 @@ const playChime = () => {
   } catch {}
 };
 
-export const LeaveWorkScene: React.FC<{ endTime: string; onDone: () => void; config?: ClassConfig; preview?: boolean }> = ({ endTime, onDone, config, preview }) => {
+const LeaveWorkSceneClassic: React.FC<{ endTime: string; onDone: () => void; config?: ClassConfig; preview?: boolean }> = ({ endTime, onDone, config, preview }) => {
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [t0] = useState(() => performance.now());
   const [phase, setPhase] = useState<Phase>(reduced ? 'message' : 'paint');
@@ -378,6 +379,160 @@ export const LeaveWorkScene: React.FC<{ endTime: string; onDone: () => void; con
     </div>,
     document.body
   );
+};
+
+/* =========================================================================
+ * 🎬 퇴근 영상 (계절·날씨) — 전체 화면으로 한 번 재생하고 마지막 장면에서 멈춰요
+ *  - 영상을 못 불러오면(파일 없음·재생 오류) 바로 예전 수채화 장면으로 바꿔요
+ *  - 끝나면 'Class out' 인사 · 오늘의 별 · 응원 한마디를 마지막 장면 위에 살짝 올려요
+ *  - 아무 곳이나 누르거나 Esc 로 닫아요 (미리보기는 별을 켜지 않아요)
+ * ========================================================================= */
+const LeaveWorkVideo: React.FC<{ id: LeaveVideoId; reason: string; endTime: string; onDone: () => void; onFail: () => void; config?: ClassConfig; preview?: boolean }> = ({
+  id,
+  reason,
+  endTime,
+  onDone,
+  onFail,
+  config,
+  preview,
+}) => {
+  const vRef = useRef<HTMLVideoElement>(null);
+  const [ended, setEnded] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [star, setStar] = useState<{ total: number; lit: number; isNew: boolean } | null>(null);
+  const okRef = useRef(false);
+  const doneRef = useRef(false);
+  const now = useMemo(() => new Date(), []);
+  const msg = useMemo(() => pickLeaveMessage(now, id === 'rain' ? 'rain' : id === 'winter' && /눈/.test(reason) ? 'snow' : null), [now, id, reason]);
+  const close = () => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    setClosing(true);
+    try {
+      vRef.current?.pause();
+    } catch {}
+    window.setTimeout(onDone, 380);
+  };
+
+  useEffect(() => {
+    const v = vRef.current;
+    if (!v) return;
+    // 3.5초 안에 재생할 수 없으면 수채화 장면으로
+    const guard = window.setTimeout(() => {
+      if (!okRef.current) onFail();
+    }, 3500);
+    v.muted = !isGlobalSoundEnabled();
+    const start = () => {
+      v.play().catch(() => {
+        // 소리 있는 자동 재생이 막히면 소리 없이라도
+        v.muted = true;
+        v.play().catch(() => onFail());
+      });
+    };
+    if (v.readyState >= 2) start();
+    else v.addEventListener('loadeddata', start, { once: true });
+    return () => window.clearTimeout(guard);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ⭐ 영상이 실제로 재생되기 시작하면 오늘의 별 (미리보기는 저장 안 함)
+  const onPlaying = () => {
+    if (okRef.current) return;
+    okRef.current = true;
+    try {
+      const confirmed = config?.schoolDaysConfirmed;
+      const store = readStars();
+      if (!confirmed || !store || store.sig !== confirmed.sig) return;
+      if (preview) return setStar({ total: store.total, lit: store.lit.length, isNew: false });
+      const r = lightTodayStar({
+        s1Start: config?.semester1StartDate,
+        summerStart: config?.summerVacationDate,
+        s2Start: config?.semester2StartDate,
+        winterStart: config?.winterVacationDate,
+        off: config?.schoolDaysOff,
+        extra: config?.schoolDaysExtra,
+      });
+      const st = r.store || store;
+      setStar({ total: st.total, lit: st.lit.length, isNew: !!r.lit });
+    } catch {}
+  };
+
+  return createPortal(
+    <div
+      className={`lwv ${ended ? 'is-ended' : ''} ${closing ? 'is-closing' : ''}`}
+      onClick={close}
+      role="dialog"
+      aria-label={`퇴근 영상 · ${LEAVE_VIDEOS[id].label} (누르면 닫혀요)`}
+      data-leave-scene
+      data-leave-video={id}
+      data-leave-reason={reason}
+    >
+      <video
+        ref={vRef}
+        className="lwv-video"
+        src={leaveVideoSrc(id)}
+        playsInline
+        preload="auto"
+        onPlaying={onPlaying}
+        onEnded={() => setEnded(true)}
+        onError={() => onFail()}
+        data-leave-video-el
+      />
+      <div className="lwv-tag" aria-hidden>
+        {LEAVE_VIDEOS[id].emoji} {preview ? `미리보기 · ${LEAVE_VIDEOS[id].label}` : reason}
+      </div>
+      <div className="lwv-end" aria-live="polite">
+        <div className="lwv-sign">
+          Class <b>out</b>
+        </div>
+        <div className="lwv-sub">{endTime} 퇴근 · 오늘도 수고하셨어요</div>
+        <p className="lwv-msg">{msg.text}</p>
+        {star && star.total > 0 && (
+          <div className="lwv-star">
+            ⭐ <b>{star.lit}</b> / {star.total}일{star.isNew ? ' · 오늘의 별 반짝!' : preview ? ' · 미리보기 (별은 저장되지 않아요)' : ''}
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        className="lwv-close"
+        onClick={(e) => {
+          e.stopPropagation();
+          close();
+        }}
+        aria-label="닫기"
+      >
+        닫기 ✕
+      </button>
+    </div>,
+    document.body
+  );
+};
+
+/**
+ * 퇴근 장면: 영상 켜짐(기본) → 계절·날씨 영상, 영상 끔·영상 오류 → 수채화 장면
+ * videoId 를 주면 그 영상으로 미리보기
+ */
+export const LeaveWorkScene: React.FC<{ endTime: string; onDone: () => void; config?: ClassConfig; preview?: boolean; videoId?: LeaveVideoId | null }> = (props) => {
+  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const pick = useMemo(() => {
+    if (props.videoId) return { id: props.videoId, reason: '미리보기' };
+    if (!isLeaveVideoEnabled() || reduced) return null;
+    return pickLeaveVideo(new Date(), readLeaveWeather());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.videoId]);
+  const [failed, setFailed] = useState(false);
+  if (pick && !failed) {
+    return <LeaveWorkVideo id={pick.id} reason={pick.reason} endTime={props.endTime} onDone={props.onDone} onFail={() => setFailed(true)} config={props.config} preview={props.preview} />;
+  }
+  return <LeaveWorkSceneClassic endTime={props.endTime} onDone={props.onDone} config={props.config} preview={props.preview} />;
 };
 
 export default LeaveWorkScene;

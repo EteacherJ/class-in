@@ -43,6 +43,7 @@ import { getDayTypeInfo } from '../utils/koreanHolidays';
 import { shortcutHint } from '../constants/shortcuts';
 import { ClassInWordmark } from './ClassInWordmark';
 import { CountText } from './fx/CountText';
+import type { LeaveVideoId } from '../utils/leaveVideos';
 // 북마크 아이템 인터페이스
 export interface HeaderBookmarkItem {
   id: string;
@@ -578,8 +579,12 @@ export const Header: React.FC<HeaderProps> = ({
 
   // 환경설정의 [퇴근 장면 미리보기]
   const [leavePreview, setLeavePreview] = useState(false);
+  const [leavePreviewVideo, setLeavePreviewVideo] = useState<LeaveVideoId | null>(null);
   useEffect(() => {
-    const on = () => setLeavePreview(true);
+    const on = (e: Event) => {
+      setLeavePreviewVideo(((e as CustomEvent).detail?.video as LeaveVideoId) || null);
+      setLeavePreview(true);
+    };
     window.addEventListener('classin-leave-scene', on);
     return () => window.removeEventListener('classin-leave-scene', on);
   }, []);
@@ -1052,8 +1057,10 @@ export const Header: React.FC<HeaderProps> = ({
                   endTime={workEndTime}
                   config={config}
                   preview={leavePreview && !showLeaveAlert}
+                  videoId={leavePreview && !showLeaveAlert ? leavePreviewVideo : null}
                   onDone={() => {
                     setLeavePreview(false);
+                    setLeavePreviewVideo(null);
                     if (showLeaveAlert) handleDismissLeaveAlert();
                   }}
                 />

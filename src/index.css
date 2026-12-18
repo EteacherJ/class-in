@@ -7408,3 +7408,19 @@ html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led .text-pink
 html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led .text-emerald-400 { color: #34d399 !important; }
 html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led .text-amber-300 { color: #fcd34d !important; }
 html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led [class*="text-"] { background: none !important; }
+/* 🎬 퇴근 영상 (계절·날씨) — 전체 화면 · 끝나면 마지막 장면에서 멈춤 */
+.lwv { position: fixed; inset: 0; z-index: 2147482000; background: #000; overflow: hidden; cursor: pointer; animation: lwv-in .5s ease-out both; }
+.lwv.is-closing { animation: lwv-out .38s ease-in forwards; }
+@keyframes lwv-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lwv-out { to { opacity: 0; } }
+.lwv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
+.lwv-tag { position: absolute; top: 18px; left: 20px; padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.38); color: #fff; font: 800 13px 'Pretendard', sans-serif; backdrop-filter: blur(6px); pointer-events: none; }
+.lwv-close { position: absolute; top: 16px; right: 18px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.9); color: #334155; font: 900 13px 'Pretendard', sans-serif; border: 0; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.lwv-end { position: absolute; left: 50%; bottom: 7vh; translate: -50% 0; width: min(680px, 88vw); padding: 22px 28px 20px; border-radius: 26px; background: rgba(255,255,255,.88); backdrop-filter: blur(10px); box-shadow: 0 18px 50px rgba(0,0,0,.28); text-align: center; color: #3b2f2a; font-family: 'Pretendard', sans-serif; opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+.lwv.is-ended .lwv-end { opacity: 1; transform: none; }
+.lwv-sign { font: 900 clamp(28px, 4vw, 44px)/1.1 'Fredoka', 'Pretendard', sans-serif; letter-spacing: -.01em; }
+.lwv-sign b { color: #F26A2E; }
+.lwv-sub { margin-top: 6px; font-weight: 800; font-size: 14px; color: #6b5b52; }
+.lwv-msg { margin: 12px 0 0; font-weight: 700; font-size: clamp(15px, 1.6vw, 19px); line-height: 1.55; word-break: keep-all; }
+.lwv-star { margin-top: 10px; font-weight: 900; font-size: 13px; color: #a16207; }
+@media (prefers-reduced-motion: reduce) { .lwv, .lwv.is-closing { animation-duration: 1ms; } .lwv-end { transition: none; } }

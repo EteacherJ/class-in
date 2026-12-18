@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ClassConfig } from '../types';
 import { calcSchoolDays, pastSchoolDays, readStars, setupStars, type SchoolDayInputs } from '../utils/schoolDays';
+import { LEAVE_VIDEOS, LEAVE_VIDEO_IDS, isLeaveVideoEnabled, setLeaveVideoEnabled, pickLeaveVideo, readLeaveWeather } from '../utils/leaveVideos';
 
 /**
  * 🌇 환경설정 · 퇴근 장면 카드
@@ -47,6 +48,8 @@ export const LeaveWorkSettingsCard: React.FC<{
   const animOn = config.enableLeaveWorkAlert !== false;
   const duskOn = config.enableDuskBackground !== false;
   const set = (patch: Partial<ClassConfig>) => setConfig({ ...config, ...patch });
+  const [videoOn, setVideoOn] = useState(isLeaveVideoEnabled());
+  const todayPick = useMemo(() => pickLeaveVideo(new Date(), readLeaveWeather()), []);
 
   const dateBox = (label: string, key: 'semester1StartDate' | 'summerVacationDate' | 'semester2StartDate' | 'winterVacationDate', val: string, isNew?: boolean) => (
     <label className="flex flex-col gap-1">
@@ -85,11 +88,47 @@ export const LeaveWorkSettingsCard: React.FC<{
           />
           <div className="flex-1 min-w-0">
             <div className="font-black text-slate-800 dark:text-slate-100">퇴근 애니메이션</div>
-            <div className="text-[10.5px] text-slate-500">수채화 장면 → Class out → 오늘의 별 → 응원 한마디</div>
+            <div className="text-[10.5px] text-slate-500">퇴근 시간 뒤 한 번 · 영상(또는 수채화 장면) → Class out → 오늘의 별 → 응원 한마디</div>
           </div>
           <button type="button" data-leave-preview onClick={() => window.dispatchEvent(new CustomEvent('classin-leave-scene'))} className="px-2 py-1 rounded-lg bg-orange-100 hover:bg-orange-200 text-orange-700 text-[10.5px] font-black cursor-pointer shrink-0">
             ▶ 미리보기
           </button>
+        </div>
+        {/* 🎬 계절·날씨 퇴근 영상 */}
+        <div className="p-3 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700 space-y-2" data-leave-video-settings>
+          <div className="flex items-center gap-2.5">
+            <Switch
+              on={videoOn}
+              label="계절·날씨 퇴근 영상"
+              onChange={(v) => {
+                setVideoOn(v);
+                setLeaveVideoEnabled(v);
+              }}
+            />
+            <div className="flex-1 min-w-0">
+              <div className="font-black text-slate-800 dark:text-slate-100">🎬 계절·날씨 퇴근 영상</div>
+              <div className="text-[10.5px] text-slate-500">
+                비 → 비 영상 · 눈 → 겨울 눈 영상 · 그 밖에는 계절 영상 (날씨를 모르면 계절 영상). 끄면 수채화 장면.
+              </div>
+            </div>
+          </div>
+          <div className="text-[10.5px] font-bold text-orange-700 dark:text-orange-300" data-leave-video-today={todayPick.id}>
+            오늘 퇴근 영상: {LEAVE_VIDEOS[todayPick.id].emoji} {LEAVE_VIDEOS[todayPick.id].label} ({todayPick.reason})
+          </div>
+          <div className="grid grid-cols-5 gap-1.5">
+            {LEAVE_VIDEO_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                data-leave-video-preview={id}
+                onClick={() => window.dispatchEvent(new CustomEvent('classin-leave-scene', { detail: { video: id } }))}
+                className="flex flex-col items-center gap-0.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/40 text-[10.5px] font-black text-orange-800 dark:text-orange-200 cursor-pointer"
+                title={`${LEAVE_VIDEOS[id].label} 영상 미리보기`}
+              >
+                <span className="text-base" aria-hidden>{LEAVE_VIDEOS[id].emoji}</span>▶ {LEAVE_VIDEOS[id].label}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="flex items-center gap-2.5 p-3 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700">
           <Switch on={duskOn} label="퇴근 30분 전 노을 배경" onChange={(v) => set({ enableDuskBackground: v })} />
