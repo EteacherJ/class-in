@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useClockCandybar } from '../utils/clockPrefs';
 import { Settings, Moon, Sun, Clock, CloudSnow, CloudRain, SunMedium, Cloud, SquareDashed } from 'lucide-react';
 
 export type FlipWeatherType = 'snow' | 'rain' | 'sun' | 'cloud';
@@ -478,14 +479,17 @@ export const FlipClockWidget: React.FC<FlipClockWidgetProps> = ({
   isHeaderCompact = false,
 }) => {
   // 테마 상태 (localStorage 저장)
+  // v1.1.74 미니멀 시계: 배경 = 밝게(기본) · 밤 · 없음. 예전 '배경 없음' 선택은 그대로 이어받아요
   const [theme, setTheme] = useState<FlipTheme>(() => {
     try {
-      const saved = localStorage.getItem('smart_board_flip_clock_theme');
-      return saved === 'light' ? 'light' : saved === 'clear' ? 'clear' : 'dark';
+      const v2 = localStorage.getItem('smart_board_clock_bg_v2');
+      if (v2 === 'light' || v2 === 'dark' || v2 === 'clear') return v2;
+      return localStorage.getItem('smart_board_flip_clock_theme') === 'clear' ? 'clear' : 'light';
     } catch {
-      return 'dark';
+      return 'light';
     }
   });
+  const [candybar] = useClockCandybar();
 
   // 날씨 상태 (prop -> localStorage -> 기본값 'snow' 지원)
   const [weather, setWeather] = useState<FlipWeatherType>(() => {
@@ -596,10 +600,11 @@ export const FlipClockWidget: React.FC<FlipClockWidgetProps> = ({
   // 테마 토글 핸들러
   const toggleTheme = () => {
     // 밤(다크) → 낮(화이트) → 배경 없음 → 밤 …
-    const nextTheme: FlipTheme = theme === 'dark' ? 'light' : theme === 'light' ? 'clear' : 'dark';
+    // 밝은 배경 → 밤 배경 → 배경 없음 → …
+    const nextTheme: FlipTheme = theme === 'light' ? 'dark' : theme === 'dark' ? 'clear' : 'light';
     setTheme(nextTheme);
     try {
-      localStorage.setItem('smart_board_flip_clock_theme', nextTheme);
+      localStorage.setItem('smart_board_clock_bg_v2', nextTheme);
     } catch (e) {
       console.warn('localStorage 저장 실패:', e);
     }
@@ -646,165 +651,90 @@ export const FlipClockWidget: React.FC<FlipClockWidgetProps> = ({
 
   const WeatherIcon = weatherMeta.icon;
 
+  // 🌙 밤 (18시~6시): 맑음·흐림이면 별·달 밤하늘, 비·눈은 그대로 두고 배경만 어둑하게
+  const hourNow = new Date().getHours();
+  const isNight = hourNow >= 18 || hourNow < 6;
+  const effect: FlipWeatherType | 'night' = isNight && (weather === 'sun' || weather === 'cloud') ? 'night' : weather;
+  const effectLabel = effect === 'night' ? '밤' : weatherMeta.label;
+  const h12 = Number(time.hours);
+
   return (
     <div
-      className={`rounded-2xl ${
-        isHeaderCompact ? 'pt-0.5 pb-1 px-1.5 sm:pt-0.5 sm:pb-1.5 sm:px-2 bg-transparent border-transparent shadow-none' : 'p-2.5 sm:p-3 border shadow-md'
-      } transition-all duration-300 relative select-none group overflow-hidden ${
-        !isHeaderCompact
-          ? isDark
-            ? 'bg-[#101a2d] border-[#1e2c44] text-[#f8fafc] shadow-black/40'
-            : 'bg-[#faf7ee] border-[#e7e1ce] text-stone-800 shadow-stone-300/40'
-          : isDark
-          ? 'text-[#f8fafc]'
-          : 'text-stone-800'
-      } ${className}`}
+      className={`cl-clock ${isHeaderCompact ? 'is-compact' : 'is-card'} bg-${cardTheme} wx-${effect} ${isNight ? 'is-night' : ''} ${candybar ? 'has-bar' : 'no-bar'} ${isGlobalDark ? 'is-ui-dark' : ''} ${className}`}
+      data-clock
+      data-clock-weather={effect}
     >
-      {/* 🌟 0. 날씨 파티클 배경 효과 (z-0) */}
-      {!isClearTheme && <WeatherBackgroundOverlay weather={weather} isDark={isDark} />}
-
-      {/* 1. 상단 카드 바: 날짜 및 날씨 & 테마 토글 버튼 (상대적 z-10 - 위로 배치) */}
-      <div className={`flex items-center justify-between ${isHeaderCompact ? '-mt-1 mb-1.5 px-0.5' : 'mb-2 px-0.5'} relative z-10 shrink-0`}>
-        {/* 좌측: 시계 아이콘 (클릭 시 12시간제/24시간제 토글) & 12시간제 시 AM/PM 표시 */}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={toggleHourFormat}
-            className={`p-1 rounded-lg transition-all active:scale-90 hover:scale-105 cursor-pointer flex items-center justify-center ${
-              isDark
-                ? 'bg-white/10 hover:bg-white/15 text-amber-400'
-                : 'bg-black/5 hover:bg-black/10 text-amber-600'
-            }`}
-            title={`시간 표기: ${is12Hour ? '12시간제 (클릭 시 24시간제로 전환)' : '24시간제 (클릭 시 12시간제로 전환)'}`}
-          >
-            <Clock className="w-3.5 h-3.5" />
-          </button>
-
-          {/* 12시간제일 때 시계 아이콘 옆에 AM / PM 배지 표시 */}
-          {is12Hour && (
-            <span
-              onClick={toggleHourFormat}
-              className={`px-1.5 py-0.5 rounded-md text-[9px] font-black tracking-wider transition-all cursor-pointer select-none shadow-2xs ${
-                isDark
-                  ? 'bg-amber-400/15 text-amber-300 border border-amber-400/30'
-                  : 'bg-amber-500/10 text-amber-700 border border-amber-500/25'
-              }`}
-              title="오전/오후 (클릭 시 24시간제로 전환)"
-            >
-              {time.ampm}
-            </span>
-          )}
-
-          {/* ☀️ 맑음 리액션: 플립시계 좌측 상단 영역에 귀여운 태양이 은은하게 반짝이며 부드럽게 제자리 회전 */}
-          {weather === 'sun' && (
-            <div className="flex items-center ml-0.5 select-none" title="맑음: 은은하게 반짝이는 화창한 햇살">
-              <CuteSunIcon className="w-5 h-5 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]" />
-            </div>
-          )}
-
-          {/* ⛄ 눈 리액션: 플립시계 좌측 상단에 귀여운 눈사람 아이콘 배치 (살랑살랑 스윙 모션) */}
-          {weather === 'snow' && (
-            <div className="flex items-center ml-0.5 anim-cute-snowman select-none" title="눈: 귀여운 눈사람과 흩날리는 눈송이">
-              <CuteSnowmanIcon className="w-5 h-5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)]" />
-            </div>
+      {/* 🌤 0. 날씨 배경 (숫자 뒤에서 은은하게) — 배경 없음이면 숨김 */}
+      {!isClearTheme && (
+        <div className="cl-clock-sky" aria-hidden>
+          {effect === 'night' ? (
+            <>
+              <span className="cl-clock-moon" />
+              {[
+                [8, 22, 0],
+                [22, 62, 1.2],
+                [37, 18, 0.6],
+                [54, 70, 1.8],
+                [68, 26, 0.9],
+                [83, 58, 2.2],
+                [92, 16, 1.5],
+              ].map(([x, y, d], i) => (
+                <i key={i} className="cl-clock-star" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />
+              ))}
+            </>
+          ) : (
+            <WeatherBackgroundOverlay weather={weather} isDark={isDark} />
           )}
         </div>
+      )}
 
-        <div className="flex items-center gap-1">
-          {/* ❄️/🌧️/☀️ 귀여운 날씨 원클릭 토글 버튼 (통통 튀는 애니메이션 적용) */}
-          <button
-            type="button"
-            onClick={cycleWeather}
-            className={`px-2 py-0.5 rounded-full border border-transparent transition-all active:scale-95 cursor-pointer flex items-center gap-1 text-[9.5px] font-extrabold shadow-2xs ${
-              isDark
-                ? 'bg-white/10 hover:bg-white/15 text-slate-200'
-                : 'bg-black/5 hover:bg-black/10 text-slate-700'
-            }`}
-            title={`날씨 변경: ${weatherMeta.label} (클릭 시 순환)`}
-          >
-            {/* 귀여운 날씨 애니메이션 아이콘 렌더링 */}
-            <span className="relative flex items-center justify-center shrink-0">
-              {weather === 'sun' && (
-                <span className="relative flex items-center justify-center anim-cute-sun text-amber-500">
-                  <SunMedium className="w-3.5 h-3.5 anim-cute-sun-rays" />
-                </span>
-              )}
-              {weather === 'snow' && (
-                <span className="inline-block anim-cute-snow text-sky-400">
-                  <CloudSnow className="w-3.5 h-3.5" />
-                </span>
-              )}
-              {weather === 'rain' && (
-                <span className="inline-block anim-cute-rain text-cyan-400">
-                  <CloudRain className="w-3.5 h-3.5" />
-                </span>
-              )}
-              {weather === 'cloud' && (
-                <span className="inline-block anim-cute-cloud text-slate-400">
-                  <Cloud className="w-3.5 h-3.5" />
-                </span>
-              )}
-            </span>
-            <span className="text-[9.5px] font-black">{weatherMeta.label}</span>
+      {/* 1. 숫자 위: AM/PM · 날씨 배지 (작게) */}
+      <div className="cl-clock-top">
+        <button
+          type="button"
+          onClick={toggleHourFormat}
+          className="cl-clock-chip is-ampm"
+          data-clock-ampm
+          title={`시간 표기: ${is12Hour ? '12시간제 (누르면 24시간제)' : '24시간제 (누르면 12시간제)'}`}
+        >
+          {is12Hour ? time.ampm : '24H'}
+        </button>
+        <span className="cl-clock-top-r">
+          <button type="button" onClick={cycleWeather} className="cl-clock-chip is-wx" data-clock-wx title={`날씨: ${effectLabel} (누르면 다른 날씨 효과 미리보기)`}>
+            {effect === 'night' ? <Moon className="w-3 h-3" /> : <WeatherIcon className="w-3 h-3" />}
+            {effectLabel}
           </button>
-
-          {/* 테마 원클릭 전환 ⚙️ 버튼 (보더 투명화) */}
           <button
             type="button"
             onClick={toggleTheme}
-            className={`p-1 rounded-full border border-transparent transition-all active:scale-95 cursor-pointer flex items-center gap-0.5 text-[9px] font-bold shadow-2xs ${
-              isDark
-                ? 'bg-white/10 hover:bg-white/15 text-slate-300 hover:text-white'
-                : 'bg-black/5 hover:bg-black/10 text-stone-700 hover:text-black'
-            }`}
-            title={`현재: ${isClearTheme ? '배경 없음' : isDark ? '밤(다크) 플립' : '낮(화이트) 플립'} · 누를 때마다 밤 → 낮 → 배경 없음 순서로 바뀌어요`}
+            className="cl-clock-chip is-icon"
             data-flip-theme-btn
+            title={`시계 배경: ${isClearTheme ? '없음' : theme === 'dark' ? '밤색' : '밝게'} · 누를 때마다 밝게 → 밤색 → 없음`}
+            aria-label="시계 배경 바꾸기"
           >
-            {isClearTheme ? (
-              <SquareDashed className="w-2.5 h-2.5" />
-            ) : isDark ? (
-              <Moon className="w-2.5 h-2.5 text-sky-300" />
-            ) : (
-              <Sun className="w-2.5 h-2.5 text-amber-500" />
-            )}
+            {isClearTheme ? <SquareDashed className="w-3 h-3" /> : theme === 'dark' ? <Moon className="w-3 h-3" /> : <Sun className="w-3 h-3" />}
           </button>
-        </div>
+        </span>
       </div>
 
-      {/* 2. 3D 플립 카드 시계 (시 : 분 : 초) - 상대적 z-10 */}
-      <div className={`flex items-center justify-center ${isHeaderCompact ? 'gap-1 sm:gap-1.5 my-0' : 'gap-1.5 sm:gap-2 my-1'} relative z-10 shrink-0`}>
-        <FlipCard currentValue={time.hours} label="HOURS" theme={cardTheme} weather={weather} isCompact={isHeaderCompact} />
-
-        <div className="flex flex-col gap-1 pb-2 sm:pb-2.5">
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              isDark ? 'bg-sky-400 animate-pulse' : 'bg-amber-600 animate-pulse'
-            }`}
-          />
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              isDark ? 'bg-sky-400 animate-pulse' : 'bg-amber-600 animate-pulse'
-            }`}
-          />
-        </div>
-
-        <FlipCard currentValue={time.minutes} label="MINS" theme={cardTheme} weather={weather} isCompact={isHeaderCompact} />
-
-        <div className="flex flex-col gap-1 pb-2 sm:pb-2.5">
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              isDark ? 'bg-sky-400 animate-pulse' : 'bg-amber-600 animate-pulse'
-            }`}
-          />
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              isDark ? 'bg-sky-400 animate-pulse' : 'bg-amber-600 animate-pulse'
-            }`}
-          />
-        </div>
-
-        <FlipCard currentValue={time.seconds} label="SECS" theme={cardTheme} weather={weather} isCompact={isHeaderCompact} />
+      {/* 2. 숫자 (상자·가로선 없이 얇고 크게 · 초만 주황) */}
+      <div className="cl-clock-digits" role="timer" aria-live="off" aria-label={`${is12Hour ? (time.ampm === 'AM' ? '오전 ' : '오후 ') : ''}${h12}시 ${Number(time.minutes)}분`}>
+        <span className="cl-clock-d is-h">{time.hours}</span>
+        <span className="cl-clock-colon" aria-hidden>:</span>
+        <span className="cl-clock-d is-m">{time.minutes}</span>
+        <span className="cl-clock-colon" aria-hidden>:</span>
+        <span className="cl-clock-d is-s" data-clock-sec>{time.seconds}</span>
       </div>
+
+      {/* 3. 숫자 아래 캔디바 (설정에서 켜고 끌 수 있어요) */}
+      {candybar && (
+        <div className="cl-clock-bar" data-clock-candybar>
+          <b>{time.dateStr}</b>
+          <span>{time.dayOfWeek}</span>
+          <i aria-hidden />
+          <span>{time.weekOfYear}</span>
+        </div>
+      )}
     </div>
   );
 };

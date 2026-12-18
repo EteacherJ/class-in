@@ -94,7 +94,7 @@ export const LumiStudioModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
         {/* 옷차림 */}
         <section className="mb-5">
           <h4 className="text-sm font-black mb-2">🧣 계절·행사 옷차림</h4>
-          <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
             {([{ id: 'auto', label: '자동', emoji: '📅' }, ...OUTFITS] as { id: LumiOutfitMode; label: string; emoji: string }[]).map((o) => (
               <button
                 key={o.id}
@@ -111,7 +111,7 @@ export const LumiStudioModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
             ))}
           </div>
           <p className="text-[11px] text-slate-500 mt-1.5">
-            자동: 운동회 날 머리띠 → 12/18~25 산타 모자 → 10/25~31 핼러윈 → 12~2월 목도리 · 3~4월 꽃핀 · 7~8월 밀짚모자. 지금은{' '}
+            자동: 봄(3~5월) 민트 가디건·벚꽃 핀 · 여름(6~8월) 밀짚모자·선글라스 · 가을(9~11월) 주황 목도리·단풍잎 · 겨울(12~2월) 민트 목도리·귀마개 · 크리스마스(12/15~25) 산타 모자 · 운동회 날 머리띠. 지금은{' '}
             <b>{OUTFITS.find((o) => o.id === wear)?.label}</b>
           </p>
           <label className="flex items-center gap-2 mt-2 text-xs font-bold">

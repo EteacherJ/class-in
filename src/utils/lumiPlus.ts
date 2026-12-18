@@ -7,7 +7,9 @@ import { useSyncExternalStore } from 'react';
 import { playSelectedChime } from './audio';
 import type { ChimeSoundType } from '../types';
 
-export type LumiOutfit = 'none' | 'scarf' | 'santa' | 'headband' | 'blossom' | 'sunhat' | 'pumpkin';
+export type LumiOutfit = 'none' | 'spring' | 'summer' | 'autumn' | 'winter' | 'christmas' | 'headband' | 'pumpkin';
+/** 예전 저장값 → 새 계절 복장 */
+const LEGACY_OUTFIT: Record<string, LumiOutfit> = { scarf: 'winter', santa: 'christmas', blossom: 'spring', sunhat: 'summer' };
 export type LumiOutfitMode = 'auto' | LumiOutfit;
 
 export interface LumiPlusSettings {
@@ -59,6 +61,7 @@ function load(): LumiPlusSettings {
     const raw = localStorage.getItem(KEY);
     if (!raw) return DEFAULT_LUMI_PLUS;
     const p = JSON.parse(raw);
+    if (p && typeof p.outfit === 'string' && LEGACY_OUTFIT[p.outfit]) p.outfit = LEGACY_OUTFIT[p.outfit];
     return {
       ...DEFAULT_LUMI_PLUS,
       ...p,
@@ -224,11 +227,12 @@ export function pickPraise(name: string): string {
 // ── 계절 · 행사 옷차림 ─────────────────────────────────────────────────────
 export const OUTFITS: { id: LumiOutfit; label: string; emoji: string }[] = [
   { id: 'none', label: '옷 없음', emoji: '🍡' },
-  { id: 'scarf', label: '겨울 목도리', emoji: '🧣' },
-  { id: 'santa', label: '산타 모자', emoji: '🎅' },
+  { id: 'spring', label: '봄 (민트 가디건·벚꽃 핀)', emoji: '🌸' },
+  { id: 'summer', label: '여름 (밀짚모자·선글라스)', emoji: '👒' },
+  { id: 'autumn', label: '가을 (주황 목도리·단풍잎)', emoji: '🍁' },
+  { id: 'winter', label: '겨울 (민트 목도리·귀마개)', emoji: '🧣' },
+  { id: 'christmas', label: '크리스마스 (산타 모자)', emoji: '🎅' },
   { id: 'headband', label: '운동회 머리띠', emoji: '🏃' },
-  { id: 'blossom', label: '봄 꽃핀', emoji: '🌸' },
-  { id: 'sunhat', label: '여름 밀짚모자', emoji: '👒' },
   { id: 'pumpkin', label: '핼러윈 호박', emoji: '🎃' },
 ];
 
@@ -242,18 +246,17 @@ function isSportsDay(d: Date, s: LumiPlusSettings): boolean {
   return false;
 }
 
-/** 날짜에 맞는 옷: 운동회 > 크리스마스(12/18~12/25) > 핼러윈(10/25~10/31) > 계절 */
+/** 날짜에 맞는 옷: 운동회 > 크리스마스(12/15~12/25) > 계절 (봄 3~5월 · 여름 6~8월 · 가을 9~11월 · 겨울 12~2월) */
 export function autoOutfit(d = new Date(), s: LumiPlusSettings = mem): LumiOutfit {
-  if (s.outfit !== 'auto') return s.outfit;
+  if (s.outfit !== 'auto') return (LEGACY_OUTFIT[s.outfit as string] as LumiOutfit) || s.outfit;
   const m = d.getMonth() + 1;
   const day = d.getDate();
   if (isSportsDay(d, s)) return 'headband';
-  if (m === 12 && day >= 18 && day <= 25) return 'santa';
-  if (m === 10 && day >= 25) return 'pumpkin';
-  if (m === 12 || m <= 2) return 'scarf';
-  if (m >= 3 && m <= 4) return 'blossom';
-  if (m >= 7 && m <= 8) return 'sunhat';
-  return 'none';
+  if (m === 12 && day >= 15 && day <= 25) return 'christmas';
+  if (m >= 3 && m <= 5) return 'spring';
+  if (m >= 6 && m <= 8) return 'summer';
+  if (m >= 9 && m <= 11) return 'autumn';
+  return 'winter';
 }
 
 export function useLumiOutfit(): LumiOutfit {

@@ -2,6 +2,7 @@ import React from 'react';
 import { Palette, Sparkles, Upload, Trash2 } from 'lucide-react';
 import type { ClassConfig } from '../types';
 import { loadImageFile } from '../utils/imageTools';
+import { useClockCandybar } from '../utils/clockPrefs';
 
 /**
  * 🎨 화면 스타일 (설정 1단계) — 기존 7·8·9·10번을 하나로 통합
@@ -310,8 +311,27 @@ export const ScreenStyleSection: React.FC<Props> = ({ config, apply, onAutoAdjus
           <p className="text-[10px] text-slate-500 dark:text-slate-400">접으면 바탕화면 오른쪽 위에 작은 루미 문이 떠요. 끌어서 옮기고, 누르면 다시 펼쳐져요.</p>
         </Row>
 
+        <ClockRow />
       </div>
     </div>
+  );
+};
+
+/** ⑥ 헤더 시계: 숫자 아래 캔디바 켜기/끄기 (저장돼서 다음에도 그대로) */
+const ClockRow: React.FC = () => {
+  const [on, setOn] = useClockCandybar();
+  return (
+    <Row num="⑥" title="헤더 시계" hint="얇은 숫자 · 초는 주황 · 날씨 배경은 그대로">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="숫자 아래 캔디바">
+        <Seg active={on} onClick={() => setOn(true)} title="시계 숫자 아래에 날짜·요일·주차 캔디바를 보여 줘요">
+          <span data-clock-candybar-opt="on">📅 캔디바 보이기</span>
+        </Seg>
+        <Seg active={!on} onClick={() => setOn(false)} title="캔디바를 숨기고 숫자를 더 크게 보여 줘요">
+          <span data-clock-candybar-opt="off">🔢 숫자만 크게</span>
+        </Seg>
+      </div>
+      <p className="text-[10px] text-slate-500 dark:text-slate-400">캔디바를 끄면 그만큼 숫자가 더 커져요. 선택은 이 컴퓨터에 저장돼요.</p>
+    </Row>
   );
 };
 

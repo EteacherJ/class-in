@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import type { ClassConfig } from '../types';
 import { pickLeaveMessage, SEASON_EMOJI, seasonOf, toLeaveWx } from '../utils/leaveMessages';
 import { lightTodayStar, readStars, type SchoolDayInputs } from '../utils/schoolDays';
+import { MochiBody, useMochiTint } from './MochiCharacter';
 import { LEAVE_VIDEOS, leaveVideoSrc, pickLeaveVideo, readLeaveWeather, isLeaveVideoEnabled, type LeaveVideoId } from '../utils/leaveVideos';
 
 /**
@@ -77,6 +78,12 @@ const WaterLumi: React.FC<{ face?: 'happy' | 'smile' | 'wow'; scarf?: boolean; b
     )}
   </svg>
 );
+
+/* 🍡 퇴근 장면의 루미도 대시보드와 같은 동글 루미 (계절 옷은 날짜에 맞춰 자동) */
+const SceneLumi: React.FC<{ face: 'happy' | 'smile' | 'wow' }> = ({ face }) => {
+  const [tint] = useMochiTint();
+  return <MochiBody face={face === 'wow' ? 'surprised' : face === 'happy' ? 'happy' : 'normal'} tint={tint} className="lw2-lumi-svg" />;
+};
 
 /* 🌷 계절 꽃·풀 (수채화 + 갈색 선) */
 const Flora: React.FC<{ season: Season; side: 'l' | 'r' }> = ({ season, side }) => {
@@ -369,7 +376,7 @@ const LeaveWorkSceneClassic: React.FC<{ endTime: string; onDone: () => void; con
         {phase === 'paint' && <span className="lw2-say">오늘 끝! 🎶</span>}
         {phase === 'leave' && <span className="lw2-say">내일 또 만나요 👋</span>}
         <div className="lw2-lumi-body">
-          <WaterLumi face={face} scarf={season === '겨울'} bag={phase === 'leave'} />
+          <SceneLumi face={face} />
         </div>
       </div>
 
@@ -489,6 +496,9 @@ const LeaveWorkVideo: React.FC<{ id: LeaveVideoId; reason: string; endTime: stri
         {LEAVE_VIDEOS[id].emoji} {preview ? `미리보기 · ${LEAVE_VIDEOS[id].label}` : reason}
       </div>
       <div className="lwv-end" aria-live="polite">
+        <div className="lwv-lumi" aria-hidden>
+          <SceneLumi face="happy" />
+        </div>
         <div className="lwv-sign">
           Class <b>out</b>
         </div>
