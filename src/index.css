@@ -7639,3 +7639,11 @@ html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led [class*="t
 .cl-hdr-v2 .cl-hdr-btns > button { width: 32px; height: 32px; }
 .cl-hdr-v2 [data-hdr-logo] .lg-wordmark, .cl-hdr-v2 [data-hdr-logo] svg { max-height: 26px; }
 .cl-hdr-v2 .cl-hdr-date > div:first-child > div:first-child { background: rgba(255, 255, 255, 0.22) !important; border-color: rgba(255, 255, 255, 0.45) !important; }
+
+/* 🌙 2.0 헤더: 달의 위상 카드만 */
+.cl-hdr-v2 .cl-hdr-moon { background: linear-gradient(150deg, #8b5cf6, #6d28d9); color: #fff; border: 1px solid rgba(167,139,250,.7); box-shadow: 0 6px 16px rgba(124,58,237,.26); }
+.cl-hdr-v2 .cl-hdr-moon.is-open { box-shadow: 0 0 0 3px rgba(253,224,71,.55), 0 6px 16px rgba(124,58,237,.3); }
+/* 🔖 바로가기: 펼치면 여러 줄로 감싸고(가로 스크롤 없음), 접으면 아이콘만 */
+.cl-hdr-v2 .cl-bm-row { overflow: visible; }
+.cl-hdr-v2 .cl-bm-row > div:first-child + div, .cl-hdr-v2 .cl-bm-row > div:nth-child(2) { flex-wrap: wrap; row-gap: 6px; }
+.cl-hdr-v2 .cl-bm-row.is-folded > div:nth-child(2) { gap: 4px; }

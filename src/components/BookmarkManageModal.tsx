@@ -142,6 +142,8 @@ export const BookmarkManageModal: React.FC<BookmarkManageModalProps> = ({
   // 입력 폼 상태
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
+  const [iconUrl, setIconUrl] = useState('');
+  const [iconBroken, setIconBroken] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   // 로컬 파일 선택을 위한 숨김 input ref
@@ -152,6 +154,7 @@ export const BookmarkManageModal: React.FC<BookmarkManageModalProps> = ({
     if (!isOpen) {
       setTitle('');
       setUrl('');
+      setIconUrl('');
       setItemType('web');
       setEditingId(null);
       setGroupId('');
@@ -251,10 +254,15 @@ export const BookmarkManageModal: React.FC<BookmarkManageModalProps> = ({
       }
     }
 
+    // 🖼️ 아이콘 이미지 주소 (선택): http(s) 주소만 받아요
+    const icon = iconUrl.trim();
+    const cleanIcon = /^https?:\/\/\S+$/i.test(icon) ? icon : undefined;
+    if (icon && !cleanIcon) onShowToast('🟡 아이콘 주소는 https:// 로 시작하는 이미지 주소만 쓸 수 있어요. 아이콘 없이 저장했어요.');
+
     if (editingId) {
       // ✏️ 기존 바로가기 수정
       const updated = bookmarks.map((b) =>
-        b.id === editingId ? { ...b, title: trimmedTitle, url: trimmedUrl, type: itemType, groupId: groupId || undefined, openMode: itemType === 'web' ? openMode : undefined } : b
+        b.id === editingId ? { ...b, title: trimmedTitle, url: trimmedUrl, iconUrl: cleanIcon, type: itemType, groupId: groupId || undefined, openMode: itemType === 'web' ? openMode : undefined } : b
       );
       onSaveBookmarks(updated);
       onShowToast(`🟢 [${trimmedTitle}] 바로가기 정보가 수정되었습니다.`);
@@ -265,6 +273,7 @@ export const BookmarkManageModal: React.FC<BookmarkManageModalProps> = ({
         id: `bm-${Date.now()}`,
         title: trimmedTitle,
         url: trimmedUrl,
+        iconUrl: cleanIcon,
         type: itemType,
         groupId: groupId || undefined,
         openMode: itemType === 'web' ? openMode : undefined,
@@ -280,6 +289,7 @@ export const BookmarkManageModal: React.FC<BookmarkManageModalProps> = ({
 
     setTitle('');
     setUrl('');
+    setIconUrl('');
   };
 
   // 수정 시작 핸들러
@@ -287,6 +297,8 @@ export const BookmarkManageModal: React.FC<BookmarkManageModalProps> = ({
     setEditingId(b.id);
     setTitle(b.title);
     setUrl(b.url);
+    setIconUrl(b.iconUrl || '');
+    setIconBroken(false);
     setItemType(b.type || 'web');
     setGroupId(b.groupId && groups.some((g) => g.id === b.groupId) ? b.groupId : '');
     setOpenMode(b.openMode === 'popup' ? 'popup' : 'browser');
@@ -297,6 +309,7 @@ export const BookmarkManageModal: React.FC<BookmarkManageModalProps> = ({
     setEditingId(null);
     setTitle('');
     setUrl('');
+    setIconUrl('');
     setItemType('web');
     setGroupId('');
     setOpenMode('browser');
@@ -526,6 +539,34 @@ export const BookmarkManageModal: React.FC<BookmarkManageModalProps> = ({
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none font-medium font-mono text-[11px]"
                 />
               </div>
+            </div>
+
+            {/* 🖼️ 아이콘 이미지 주소 (선택) — 접었을 때 아이콘으로 보여요 */}
+            <div className="text-xs">
+              <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                아이콘 이미지 주소 <span className="font-medium text-slate-400">(선택 · 접었을 때 아이콘으로 보여요)</span>
+              </label>
+              <div className="flex items-center gap-2">
+                <span className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 grid place-items-center shrink-0 overflow-hidden" data-bm-icon-preview>
+                  {iconUrl.trim() && !iconBroken ? (
+                    <img src={iconUrl.trim()} alt="" referrerPolicy="no-referrer" className="w-6 h-6 object-contain" onError={() => setIconBroken(true)} onLoad={() => setIconBroken(false)} />
+                  ) : (
+                    <span className="text-slate-300 text-base">🖼️</span>
+                  )}
+                </span>
+                <input
+                  type="url"
+                  value={iconUrl}
+                  onChange={(e) => { setIconUrl(e.target.value); setIconBroken(false); }}
+                  placeholder="예: https://cdn-icons-png.flaticon.com/512/....png"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none font-mono text-[11px]"
+                  data-bm-icon-input
+                />
+              </div>
+              <p className="mt-1 text-[10.5px] text-slate-400 leading-snug">
+                flaticon 같은 아이콘 사이트에서 마음에 드는 아이콘을 열고, 이미지에서 오른쪽 클릭 → <b>이미지 주소 복사</b> 후 붙여 넣으세요. 비워 두면 이름 첫 글자로 보여요.
+                {iconUrl.trim() && iconBroken && <span className="text-rose-500 font-bold"> · 이미지를 불러오지 못했어요. 주소를 확인해 주세요.</span>}
+              </p>
             </div>
 
             {/* 그룹 + 여는 방식 */}

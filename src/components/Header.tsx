@@ -971,6 +971,17 @@ export const Header: React.FC<HeaderProps> = ({
   const flipDate = String(currentDate.getDate()).padStart(2, '0');
   const flipDay = DAYS_EN[currentDate.getDay()];
 
+  // 🔖 바로가기 접기(아이콘만) / 펼치기(이름까지 · 여러 줄)
+  const [bmFolded, setBmFolded] = useState<boolean>(() => {
+    try { return localStorage.getItem('class_bm_folded') === 'true'; } catch { return false; }
+  });
+  const toggleBmFolded = () => setBmFolded((v) => {
+    const n = !v;
+    try { localStorage.setItem('class_bm_folded', String(n)); } catch { /* 무시 */ }
+    return n;
+  });
+  const [brokenBmIcons, setBrokenBmIcons] = useState<Record<string, boolean>>({});
+
   return (
     <div
       data-header-container="true"
@@ -1260,63 +1271,22 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
               </div>
 
-              {/* 📅 계절 테마 캘린더 카드 + 🌙 달의 위상(음력) 아이콘 탑재 (가로 공간 유연 확장 w-[124px] sm:w-[136px]) */}
-              <div
-                className={`cl-hdr-date w-[120px] h-[84px] flex flex-col justify-between py-1.5 px-2.5 rounded-[20px] ${seasonTheme.bgClass} shrink-0 select-none cursor-default transition-all duration-300 hover:scale-[1.02] active:scale-98 backdrop-blur-xl box-border shadow-md`}
-                title={`${flipYear}년 ${currentDate.getMonth() + 1}월 ${currentDate.getDate()}일 (${DAYS_FULL_EN[currentDate.getDay()]}) • ${seasonTheme.name} 계절 테마 • ${moonPhase.tooltip}`}
+              {/* 🌙 달의 위상만 남긴 작은 카드 (날짜는 시계에 있어요) */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsMoonModalOpen((prev) => !prev);
+                }}
+                className={`cl-hdr-moon w-[64px] h-[84px] shrink-0 flex flex-col items-center justify-center gap-1 rounded-[20px] cursor-pointer select-none transition-all duration-200 hover:scale-[1.03] active:scale-95 ${isMoonModalOpen ? 'is-open' : ''}`}
+                title={`${moonPhase.tooltip} · 눌러서 실제 달 모양 보기`}
+                aria-label={`달의 위상 보기 (음력 ${moonPhase.lunarDay}일)`}
+                aria-expanded={isMoonModalOpen}
+                data-hdr-moon
               >
-                {/* 1행: [ 📅 2026 ] 캡슐 배지 + 오른쪽: 영어 월 줄임말(OCT) & 계절 아이콘 */}
-                <div className="flex items-center justify-between gap-1 w-full leading-none shrink-0 pt-0.5">
-                  <div className={`px-1.5 py-[2px] rounded-full ${seasonTheme.badgeBg} backdrop-blur-md flex items-center gap-0.5 text-[8px] sm:text-[8.5px] font-extrabold leading-none border shadow-xs shrink-0`}>
-                    <Calendar className="w-2.5 h-2.5 shrink-0" />
-                    <span>{flipYear}</span>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0 text-right">
-                    <span className="text-[8px] sm:text-[9px] opacity-80">{seasonTheme.icon}</span>
-                    <span className="text-[9.5px] sm:text-[10.5px] font-black text-white tracking-widest uppercase">
-                      {MONTHS_EN[currentDate.getMonth()]}
-                    </span>
-                  </div>
-                </div>
-
-                {/* 2행: 대형 날짜 + 🌙 달의 위상(음력) 배지 */}
-                <div className="flex items-center justify-between gap-1.5 w-full my-auto shrink-0 py-0.5 px-0.5">
-                  <span
-                    className="text-[28px] sm:text-[32px] font-black text-white tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.3)] leading-none"
-                    style={{ fontFamily: 'var(--app-font-family, inherit)' }}
-                  >
-                    {currentDate.getDate()}
-                  </span>
-                  {/* 🌙 달의 위상 칩 (클릭 시 밝기변화+슬라이드다운으로 실제 달 형상 이미지 팝오버 토글) */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsMoonModalOpen((prev) => !prev);
-                    }}
-                    className={`flex flex-col items-center justify-center px-1.5 py-1 rounded-xl bg-white/15 dark:bg-black/30 border border-white/20 backdrop-blur-md shadow-2xs cursor-pointer transition-all duration-200 hover:scale-105 hover:bg-white/25 active:scale-95 shrink-0 ${
-                      isMoonModalOpen ? 'ring-2 ring-amber-300 bg-white/30 shadow-[0_0_12px_rgba(253,224,71,0.5)]' : ''
-                    }`}
-                    title="클릭하여 실제 달의 위상 및 형상 이미지 보기"
-                    aria-expanded={isMoonModalOpen}
-                  >
-                    <span className="text-sm leading-none drop-shadow-[0_0_6px_rgba(255,255,255,0.7)]">
-                      {moonPhase.icon}
-                    </span>
-                    <span className="text-[7.5px] sm:text-[8px] font-extrabold text-white/95 mt-0.5 tracking-tighter leading-none">
-                      음력 {moonPhase.lunarDay}일
-                    </span>
-                  </button>
-                </div>
-
-                {/* 3행: 날짜 아래 영어 요일 줄임말(SAT) + 계절 라벨 표시 */}
-                <div className="flex items-center justify-between text-[8.5px] sm:text-[9.5px] font-black text-white/95 tracking-wider leading-none shrink-0 pb-0.5 px-0.5 uppercase">
-                  <span>{DAYS_EN[currentDate.getDay()]}</span>
-                  <span className="text-[8px] sm:text-[8.5px] font-extrabold text-white/80 lowercase">
-                    {seasonTheme.name}
-                  </span>
-                </div>
-              </div>
+                <span className="text-[26px] leading-none drop-shadow-[0_0_8px_rgba(255,255,255,0.75)]">{moonPhase.icon}</span>
+                <span className="text-[10px] font-black leading-none tracking-tight">음력 {moonPhase.lunarDay}일</span>
+              </button>
 
               {/* 🎛️ 버튼 묶음 (2줄): 접기 · 창 종료 · 잠금 · 설정 → 단축키 · 다른 모니터 · 창 옮기기 */}
               <div className="cl-hdr-btns grid grid-rows-2 grid-flow-col gap-1.5 shrink-0" data-hdr-buttons>
@@ -1402,7 +1372,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className={`w-full h-[1.5px] ${themeConfig.headerDividerClass || 'bg-slate-200 dark:bg-slate-700/80'} my-1.5 shrink-0 rounded-full transition-colors`} />
 
           {/* 3. [ 하단 분리 구역: 바로가기 바 (수직 중앙 정렬) ] */}
-          <div className="w-full flex items-center justify-between gap-2.5 py-0.5 overflow-x-auto no-scrollbar">
+          <div className={`w-full flex items-start justify-between gap-2.5 py-0.5 cl-bm-row ${bmFolded ? 'is-folded' : 'is-open'}`} data-bm-row={bmFolded ? 'folded' : 'open'}>
             {/* 좌측: 바로가기 라벨 + 바로가기 칩 버튼 목록 */}
             {/* 🏫 로고 + 만든 사람 표시 (아래 줄 왼쪽으로 옮겨 헤더 높이를 줄였어요) */}
             <div className="flex items-center gap-2 shrink-0 pr-2 mr-1 border-r border-slate-200/80 dark:border-white/10" data-hdr-logo>
@@ -1436,6 +1406,18 @@ export const Header: React.FC<HeaderProps> = ({
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>바로가기</span>
               </div>
+              {/* ▲▼ 접기 / 펼치기 */}
+              <button
+                type="button"
+                onClick={toggleBmFolded}
+                className="cl-bm-fold shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 text-[11px] font-black text-slate-500 dark:text-slate-300 hover:text-[#7457F5] hover:border-[#7457F5]/60 transition cursor-pointer"
+                title={bmFolded ? '펼치기: 바로가기 이름까지 모두 보여요 (여러 줄)' : '접기: 아이콘만 작게 보여요'}
+                aria-pressed={bmFolded}
+                data-bm-fold
+              >
+                <span aria-hidden>{bmFolded ? '▾' : '▴'}</span>
+                <span>{bmFolded ? '펼치기' : '접기'}</span>
+              </button>
 
               {/* 🖐️ 드래그 앤 드롭으로 위치/순서 변경이 가능한 바로가기 캡슐 버튼 목록 */}
               {bookmarks.map((b, idx) => {
@@ -1457,7 +1439,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <button
                       type="button"
                       onClick={() => handleBookmarkClick(b)}
-                      className={`group flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-white/90 dark:bg-[#090e1a]/85 hover:bg-white dark:hover:bg-[#131d33] text-[#292638] dark:text-[#f8fafc] border shadow-2xs hover:shadow-xs transition-all cursor-grab active:cursor-grabbing text-xs font-bold shrink-0 select-none backdrop-blur-md ${isBeingDragged
+                      className={`group flex items-center gap-1.5 ${bmFolded ? 'p-1' : 'px-2.5 sm:px-3 py-1'} rounded-xl bg-white/90 dark:bg-[#090e1a]/85 hover:bg-white dark:hover:bg-[#131d33] text-[#292638] dark:text-[#f8fafc] border shadow-2xs hover:shadow-xs transition-all cursor-grab active:cursor-grabbing text-xs font-bold shrink-0 select-none backdrop-blur-md ${isBeingDragged
                           ? 'opacity-30 scale-95 border-dashed border-[#7457F5] bg-[#E8E1FF]/40 dark:bg-indigo-950/40'
                           : isDragOver
                             ? 'border-[#7457F5] ring-2 ring-[#7457F5]/50 scale-105 bg-[#E8E1FF]/50 dark:bg-indigo-950/60 shadow-md'
@@ -1465,11 +1447,18 @@ export const Header: React.FC<HeaderProps> = ({
                         }`}
                       title={`${b.title}\n• ${b.type === 'app' ? `클릭: 컴퓨터 프로그램 실행 (${b.url})` : b.openMode === 'popup' ? '클릭: 프로그램 안 팝업 창으로 열기' : '클릭: 기본 브라우저로 열기'}\n• 드래그: 원하는 위치로 드래그 앤 드롭하여 순서 변경`}
                     >
-                      {/* 드래그 가능 핸들 (6점 아이콘) */}
-                      <GripVertical className="w-3 h-3 text-slate-400/60 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors -ml-0.5 shrink-0" />
-                      <span className={`w-2 h-2 rounded-full ${dotColor} shrink-0`} />
-                      <span className="truncate max-w-[130px] sm:max-w-none">{b.title}</span>
-                      {b.type === 'app' ? (
+                      {!bmFolded && (
+                        <GripVertical className="w-3 h-3 text-slate-400/60 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors -ml-0.5 shrink-0" />
+                      )}
+                      {b.iconUrl && !brokenBmIcons[b.id] ? (
+                        <img src={b.iconUrl} alt="" referrerPolicy="no-referrer" className={`${bmFolded ? 'w-5 h-5' : 'w-4 h-4'} object-contain shrink-0 rounded`} onError={() => setBrokenBmIcons((m) => ({ ...m, [b.id]: true }))} data-bm-icon />
+                      ) : bmFolded ? (
+                        <span className={`w-5 h-5 rounded-md ${dotColor} text-white text-[11px] font-black grid place-items-center shrink-0`}>{(b.title || '?').trim().charAt(0)}</span>
+                      ) : (
+                        <span className={`w-2 h-2 rounded-full ${dotColor} shrink-0`} />
+                      )}
+                      {!bmFolded && <span className="truncate max-w-[130px] sm:max-w-none">{b.title}</span>}
+                      {bmFolded ? null : b.type === 'app' ? (
                         <span className="flex items-center gap-0.5 text-[10px] text-indigo-500 dark:text-indigo-400 ml-0.5 font-bold">
                           <Play className="w-2.5 h-2.5 fill-current" />
                           <span className="text-[9px] uppercase tracking-tighter opacity-80">앱</span>
@@ -1508,7 +1497,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <img src={g.iconUrl} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" onError={() => setBrokenGroupIcons((m) => ({ ...m, [g.id]: true }))} />
                       ) : isOpen ? <FolderOpenIcon className="w-3.5 h-3.5" /> : <Folder className="w-3.5 h-3.5" />}
                     </span>
-                    <span className="truncate max-w-[120px]">{g.name || '이름 없는 그룹'}</span>
+                    {!bmFolded && <span className="truncate max-w-[120px]">{g.name || '이름 없는 그룹'}</span>}
                     <span className="text-[10px] font-black px-1.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300">{items.length}</span>
                   </button>
                 );
