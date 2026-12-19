@@ -7647,3 +7647,9 @@ html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led [class*="t
 .cl-hdr-v2 .cl-bm-row { overflow: visible; }
 .cl-hdr-v2 .cl-bm-row > div:first-child + div, .cl-hdr-v2 .cl-bm-row > div:nth-child(2) { flex-wrap: wrap; row-gap: 6px; }
 .cl-hdr-v2 .cl-bm-row.is-folded > div:nth-child(2) { gap: 4px; }
+/* 🌙 달 카드: 달 모양만 남기고 둘레(보라 카드)는 투명 */
+.cl-hdr-v2 .cl-hdr-moon { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: #475569; }
+.cl-hdr-v2 .cl-hdr-moon:hover { background: rgba(124, 58, 237, 0.06) !important; }
+.cl-hdr-v2 .cl-hdr-moon.is-open { box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.6) !important; }
+.cl-hdr-v2 .cl-hdr-moon > span:first-child { font-size: 30px; filter: drop-shadow(0 1px 3px rgba(30, 27, 75, 0.25)); }
+.dark .cl-hdr-v2 .cl-hdr-moon { color: #cbd5e1; }
