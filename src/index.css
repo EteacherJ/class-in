@@ -7613,3 +7613,9 @@ html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led [class*="t
 @media (prefers-reduced-motion: reduce) {
   .cl-miniclock-walker, .cl-miniclock-step, .cl-miniclock-neon, .cl-miniclock-bar, .cl-miniclock-flakes i { animation: none !important; }
 }
+
+/* ⚙ 설정 버튼: 루미 없이 설정 아이콘만 */
+.cc-handle.cc-lumi .cc-lumi-gear.cc-gear-solo { position: absolute; inset: 0; right: auto; bottom: auto; width: 100%; height: 100%; border: 0; box-shadow: none; background: transparent; }
+.cc-handle.cc-lumi .cc-gear-solo svg { width: 24px; height: 24px; fill: #4f46e5; animation: none; transition: transform .5s ease; }
+.cc-handle.cc-lumi:hover .cc-gear-solo svg { transform: rotate(90deg); }
+.cc-slide.cc-has-lumi.is-open .cc-gear-solo svg { animation: none; transform: rotate(180deg); }
