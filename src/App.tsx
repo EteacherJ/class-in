@@ -129,7 +129,6 @@ import { CareCenter } from './components/CareCenter';
 import { StickerModeOverlay } from './components/StickerModeOverlay';
 import { LumiDoor } from './components/LumiDoor';
 import { MiniLumiWindow } from './components/MiniLumiWindow';
-import { MochiBody } from './components/MochiCharacter';
 import { DuskBackdrop } from './components/DuskBackdrop';
 import { createPortal } from 'react-dom';
 import { DynamicIsland } from './components/DynamicIsland';
@@ -4814,7 +4813,6 @@ export default function App() {
   // ⚙ 위젯 영역 오른쪽 위 버튼 묶음 (평소에는 접혀 있다가 펼쳐져요)
   const [canvasControlsOpen, setCanvasControlsOpen] = useState(false);
   // 🎨 위젯 영역 설정 루미는 다른 루미와 구별되게 '블루베리' 색으로 (v1.1.59)
-  const CC_LUMI_TINT = { id: 'blueberry', label: '블루베리', light: '#EEF0FF', dark: '#9FA8FF', blush: '#FF9EC4', glow: '#818CF8' };
   // 설정 메뉴 바깥을 누르면 접어요
   useEffect(() => {
     if (!canvasControlsOpen) return;
@@ -6321,15 +6319,12 @@ export default function App() {
               setCanvasControlsOpen((v) => !v);
               if (canvasControlsOpen) setIsSlotMenuOpen(false);
             }}
-            title={canvasControlsOpen ? '설정 메뉴 접기' : '루미를 누르면 설정 메뉴(화면 비율 · 배치 저장함 · 효과음 · 테마)를 펼쳐 줘요'}
+            title={canvasControlsOpen ? '설정 메뉴 접기' : '누르면 설정 메뉴(화면 비율 · 배치 저장함 · 효과음 · 테마)를 펼쳐 줘요'}
             aria-label={canvasControlsOpen ? '설정 메뉴 접기' : '설정 메뉴 펼치기'}
             aria-expanded={canvasControlsOpen}
             data-cc-handle
           >
-            <span className="cc-lumi-body">
-              <MochiBody face={canvasControlsOpen ? 'excited' : 'happy'} tint={CC_LUMI_TINT} glow="med" className="w-full h-full" />
-            </span>
-            <span className="cc-lumi-gear" aria-hidden>
+            <span className="cc-lumi-gear cc-gear-solo" aria-hidden data-cc-gear>
               <svg viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.2 4.6-1.6-.4a6.9 6.9 0 0 1-.6 1.5l.9 1.4-1.6 1.6-1.4-.9c-.5.3-1 .5-1.5.6l-.4 1.6h-2.2l-.4-1.6c-.5-.1-1-.3-1.5-.6l-1.4.9-1.6-1.6.9-1.4c-.3-.5-.5-1-.6-1.5l-1.6-.4v-2.2l1.6-.4c.1-.5.3-1 .6-1.5l-.9-1.4 1.6-1.6 1.4.9c.5-.3 1-.5 1.5-.6l.4-1.6h2.2l.4 1.6c.5.1 1 .3 1.5.6l1.4-.9 1.6 1.6-.9 1.4c.3.5.5 1 .6 1.5l1.6.4Z" /></svg>
             </span>
             {!canvasControlsOpen && <span className="cc-lumi-tip" aria-hidden>설정</span>}
