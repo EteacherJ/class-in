@@ -7125,3 +7125,7 @@ html[data-ui-skin="cyber-glossy"], html.dark { --wg-accent: #38BDF8; --wg-accent
 .cc-handle.cc-lumi .cc-gear-solo svg { width: 24px; height: 24px; fill: #4f46e5; animation: none; transition: transform .5s ease; }
 .cc-handle.cc-lumi:hover .cc-gear-solo svg { transform: rotate(90deg); }
 .cc-slide.cc-has-lumi.is-open .cc-gear-solo svg { animation: none; transform: rotate(180deg); }
+/* ⚙ 설정 버튼 크기 = 펼쳐지는 메뉴 캡슐 높이(28px)와 같게 */
+.cc-handle.cc-lumi { width: 28px; height: 28px; border-width: 1px; box-shadow: 0 2px 8px rgba(99,102,241,.22), 0 0 0 2px rgba(165,180,252,.22); }
+.cc-handle.cc-lumi .cc-gear-solo svg { width: 16px; height: 16px; }
+.cc-handle.cc-lumi .cc-lumi-tip { top: calc(100% + 4px); }
