@@ -7612,7 +7612,7 @@ export default function App() {
       {collapsePhase === 'mini' && !miniApi?.enter && createPortal(<MiniLumiWindow inPage onRestore={(p) => expandDashboard(p)} />, document.body)}
       {showIntro && <IntroSplash onStart={lockAfterIntro} onDone={() => setShowIntro(false)} />}
       <ShortcutHelpModal isOpen={isShortcutHelpOpen} onClose={() => setIsShortcutHelpOpen(false)} />
-      <WindowCloseButton onToast={showToast} />
+      <WindowCloseButton onToast={showToast} floating={false} />
 
       {isMacApp && (
         <div className="cl-win-drag" aria-hidden title="끌어서 창 옮기기">

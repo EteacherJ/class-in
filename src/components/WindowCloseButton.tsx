@@ -7,8 +7,14 @@ import { X } from 'lucide-react';
  *  - 누르면 확인 창 → [창 종료] 를 눌러야 닫혀요 (실수로 닫히지 않게)
  *  - 데스크톱 앱: 창만 닫아요 / 웹: 브라우저가 허락하면 탭을 닫고, 아니면 안내
  */
-export const WindowCloseButton: React.FC<{ onToast?: (m: string) => void }> = ({ onToast }) => {
+export const WindowCloseButton: React.FC<{ onToast?: (m: string) => void; floating?: boolean }> = ({ onToast, floating = true }) => {
   const [ask, setAsk] = useState(false);
+  // 상단 헤더의 [창 종료] 버튼에서 확인 창을 열어요
+  useEffect(() => {
+    const open = () => setAsk(true);
+    window.addEventListener('classin:request-window-close', open);
+    return () => window.removeEventListener('classin:request-window-close', open);
+  }, []);
   const okRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!ask) return;
@@ -35,10 +41,12 @@ export const WindowCloseButton: React.FC<{ onToast?: (m: string) => void }> = ({
   };
   return (
     <>
+      {floating && (
       <button type="button" className="cl-winclose" data-win-close onClick={() => setAsk(true)} aria-label="창 종료" aria-haspopup="dialog">
         <X className="w-4 h-4" strokeWidth={2.4} />
         <span className="cl-winclose-tip" role="tooltip">창 종료</span>
       </button>
+      )}
       {ask && (
         <div className="cl-winclose-back" onClick={() => setAsk(false)} data-teacher-only="true">
           <div className="cl-winclose-dlg" role="alertdialog" aria-modal="true" aria-labelledby="cl-winclose-t" onClick={(e) => e.stopPropagation()} data-win-close-dialog>

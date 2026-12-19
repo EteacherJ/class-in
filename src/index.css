@@ -7623,3 +7623,19 @@ html:not(.dark)[data-ui-skin="soft-liquid"] .classin-app-root .dm-led [class*="t
 .cc-handle.cc-lumi { width: 28px; height: 28px; border-width: 1px; box-shadow: 0 2px 8px rgba(99,102,241,.22), 0 0 0 2px rgba(165,180,252,.22); }
 .cc-handle.cc-lumi .cc-gear-solo svg { width: 16px; height: 16px; }
 .cc-handle.cc-lumi .cc-lumi-tip { top: calc(100% + 4px); }
+
+/* 🧭 2.0 상단 헤더: 시계 · 날씨 · 카드 · 보라 날짜 카드 · 버튼 한 줄 (낮은 높이) */
+.cl-hdr-v2 .cl-hdr-top { align-items: center; min-height: 84px; }
+.cl-hdr-v2 [data-hdr-weather] { min-width: 300px; }
+.cl-hdr-v2 [data-hdr-weather] .weekly-weather-header > div:first-child { min-height: 84px; padding-top: 4px; padding-bottom: 4px; }
+.cl-hdr-v2 .cl-hdr-date {
+  background: linear-gradient(140deg, #8b5cf6 0%, #7c3aed 55%, #6d28d9 100%) !important;
+  border: 1px solid rgba(167, 139, 250, 0.7) !important; color: #fff !important;
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.28) !important;
+}
+.cl-hdr-v2 .cl-hdr-date * { color: #fff; }
+.cl-hdr-v2 .cl-hdr-date > div:nth-child(2) > span:first-child { font-size: 26px !important; }
+.cl-hdr-v2 .cl-hdr-btns { align-content: center; }
+.cl-hdr-v2 .cl-hdr-btns > button { width: 32px; height: 32px; }
+.cl-hdr-v2 [data-hdr-logo] .lg-wordmark, .cl-hdr-v2 [data-hdr-logo] svg { max-height: 26px; }
+.cl-hdr-v2 .cl-hdr-date > div:first-child > div:first-child { background: rgba(255, 255, 255, 0.22) !important; border-color: rgba(255, 255, 255, 0.45) !important; }

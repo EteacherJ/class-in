@@ -987,7 +987,7 @@ export const Header: React.FC<HeaderProps> = ({
             : {}),
           fontFamily: 'var(--app-font-family, inherit)',
         }}
-        className={`lg-surface-header w-full rounded-3xl px-4 sm:px-5 py-2.5 flex items-stretch gap-3 sm:gap-4 sticky top-1 z-40 transition-all duration-300 shadow-xl ${
+        className={`lg-surface-header cl-hdr-v2 w-full rounded-3xl px-4 sm:px-5 py-2 flex flex-col sticky top-1 z-40 transition-all duration-300 shadow-xl ${
           !isDarkMode && themeConfig.headerGradientClass
             ? themeConfig.headerGradientClass
             : 'bg-gradient-to-r from-[#faf8ff] via-[#ffffff] to-[#f5f7ff] dark:from-[#0d1527] dark:via-[#0e172a] dark:to-[#111e38]'
@@ -998,50 +998,17 @@ export const Header: React.FC<HeaderProps> = ({
         } shadow-indigo-500/5 dark:shadow-black/50 ${themeConfig.headerClass}`}
       >
         {/* ========================================================================= */}
-        {/* [ 좌측 컬럼 ]: 플립시계 (상단, 주간 날씨·캔디바 상하높이 및 가로선 위치 일치) + 로고 타이틀 (하단) */}
-        {/* ========================================================================= */}
-        <div className="flex flex-col justify-between shrink-0 gap-1.5 select-none">
-          {/* ⏰ 1. [ 상단 ] 플립시계 위젯 (주간 날씨 & 캔디바 상하폭 h-[98px] sm:h-[104px] 및 가로선 위치까지 확장) */}
-          <div className="shrink-0 flex items-center">
-            <FlipClockWidget className="!pt-0.5 !pb-1.5 !px-2 sm:!pt-0.5 sm:!pb-2 sm:!px-2.5 !bg-transparent !border-transparent !shadow-none h-[98px] sm:h-[104px] flex flex-col justify-between box-border" isHeaderCompact={true} />
-          </div>
-
-          {/* [ 로고 구역 ] 2. [ 하단 ] Class in 로고 (열린 문 + Class in + 숨쉬기 ON 미니 캔디바 배지) */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 py-1 px-1">
-            <div
-              className="flex items-center gap-2 transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer"
-              title="Class in 스마트 학급 대시보드"
-              onClick={() => {
-                onShowToast?.('🏫 Class in 스마트 학급 대시보드에 오신 것을 환영합니다!');
-              }}
-            >
-              {/* 글자형 Class in 로고 (워드마크) */}
-              <ClassInWordmark withTeacher />
-            </div>
-
-            {/* 🟢 숨쉬기 모드 미니 캔디바 [ON] 배지 (우측 점 대신 은은하게 반짝이고 어두워지는 캔디바) */}
-            <span
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8.5px] sm:text-[9px] font-black tracking-wider uppercase shadow-2xs border select-none transition-all duration-300 ml-0.5 shrink-0 animate-breathe bg-emerald-500/15 dark:bg-emerald-500/25 border-emerald-400/50 dark:border-emerald-400/60 text-emerald-600 dark:text-emerald-300"
-              title="Class in 대시보드 실시간 활성 상태 (ON)"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-              <span>ON</span>
-            </span>
-          </div>
-          {/* 🐯 만든 사람 표시 (로고 바로 아래) */}
-          <div className="px-1 -mt-1 shrink-0">
-            <OwnerBadge size="xs" />
-          </div>
-        </div>
-
-        {/* ========================================================================= */}
         {/* [ 우측 컬럼 ]: 선을 기준으로 분리된 상단 구역 / 선 / 하단 구역 (수직 중앙 정렬) */}
         {/* ========================================================================= */}
         <div className="flex-1 flex flex-col justify-center min-w-0">
           {/* 1. [ 상단 분리 구역: 날씨 + 캔디바 패널 + 달력 & 설정 버튼 (수직 중앙 정렬) ] */}
-          <div className="w-full flex items-center justify-between gap-3 min-w-0 py-0.5">
+          <div className="w-full flex items-center justify-between gap-3 cl-hdr-top min-w-0 py-0.5">
+            {/* ⏰ 왼쪽: 시계 */}
+            <div className="shrink-0 flex items-center" data-hdr-clock>
+              <FlipClockWidget className="!py-0.5 !px-2 !bg-transparent !border-transparent !shadow-none h-[84px] flex flex-col justify-between box-border" isHeaderCompact={true} />
+            </div>
             {/* 🌤️ 날씨 위젯 (3단 와이드 기상 보드 & 24시간 슬라이드 패널 연동) */}
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0" data-hdr-weather>
               <WeeklyWeatherHeader
                 locationName={config.location || ''}
                 isWorkMode={isWorkMode}
@@ -1067,7 +1034,7 @@ export const Header: React.FC<HeaderProps> = ({
               )}
 
               {/* 🍬 출결, 계기교육, 업무종료, 방학 캔디바 4종 (주간 날씨 위젯과 상하폭 h-[98px] sm:h-[104px] 완벽 일치) */}
-              <div className="flex flex-col justify-between gap-1.5 w-[245px] sm:w-[258px] md:w-[270px] h-[98px] sm:h-[104px] py-0.5">
+              <div className="flex flex-col justify-between gap-1.5 w-[250px] xl:w-[270px] h-[84px] py-0 shrink-0" data-hdr-cards="">
                 {/* 1줄: [👥 출결현황 캔디바] + [📅 계기교육 캔디바] */}
                 <div className="flex items-center gap-1.5 w-full flex-1">
                   {/* 1) 👥 출결현황 캔디바 (담임모드) 또는 ⚡ 전담 주당 수업 진행도 캔디바 (전담모드) */}
@@ -1080,7 +1047,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                         return (
                           <div
-                            className={`w-full h-full min-h-[42px] sm:min-h-[46px] flex flex-col justify-center px-2.5 rounded-xl text-[10px] sm:text-[10.5px] font-black ${candyBars.attendance.bgClass} text-slate-900 dark:text-slate-200 shadow-xs backdrop-blur-md select-none`}
+                            className={`w-full h-full min-h-0 flex flex-col justify-center px-2.5 rounded-xl text-[10px] sm:text-[10.5px] font-black ${candyBars.attendance.bgClass} text-slate-900 dark:text-slate-200 shadow-xs backdrop-blur-md select-none`}
                             title={`전담 주당 수업 시수: ${completedHours}/${targetHours}시수 진행 (${progressPercent}%)`}
                           >
                             <div className="flex items-center justify-between gap-1 mb-1">
@@ -1106,7 +1073,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <button
                         type="button"
                         onClick={() => setIsAttendancePopoverOpen(prev => !prev)}
-                        className={`w-full h-full min-h-[42px] sm:min-h-[46px] flex items-center justify-start gap-1 px-2.5 rounded-xl text-[10px] sm:text-[10.5px] font-black ${candyBars.attendance.bgClass} text-slate-900 dark:text-slate-200 shadow-xs cursor-pointer transition-all truncate text-left backdrop-blur-md hover:scale-[1.01] active:scale-98`}
+                        className={`w-full h-full min-h-0 flex items-center justify-start gap-1 px-2.5 rounded-xl text-[10px] sm:text-[10.5px] font-black ${candyBars.attendance.bgClass} text-slate-900 dark:text-slate-200 shadow-xs cursor-pointer transition-all truncate text-left backdrop-blur-md hover:scale-[1.01] active:scale-98`}
                         title="클릭 시 결석/지각 학생 명단 및 사유 확인"
                       >
                         <span className={`w-2 h-2 rounded-full ${candyBars.attendance.dotClass} animate-pulse shrink-0`} />
@@ -1180,7 +1147,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsCommemorativePopoverOpen(prev => !prev)}
-                      className={`w-full h-full min-h-[42px] sm:min-h-[46px] flex flex-col justify-center items-center py-1 sm:py-1.5 px-2 rounded-xl ${candyBars.commemorative.bgClass} text-slate-900 dark:text-slate-200 shadow-xs cursor-pointer transition-all backdrop-blur-md hover:scale-[1.01] active:scale-98`}
+                      className={`w-full h-full min-h-0 flex flex-col justify-center items-center py-1 sm:py-1.5 px-2 rounded-xl ${candyBars.commemorative.bgClass} text-slate-900 dark:text-slate-200 shadow-xs cursor-pointer transition-all backdrop-blur-md hover:scale-[1.01] active:scale-98`}
                       title="클릭 시 계기교육일 유래 및 교육적 의미 확인"
                     >
                       {/* 1행 (상단): 캘린더 아이콘 + 기념일 명칭 여유 있게 단독 표출 */}
@@ -1239,7 +1206,7 @@ export const Header: React.FC<HeaderProps> = ({
                   {/* 3) 🚪 업무종료 스마트 타임머신 캔디바: 주말/공휴일/재량휴업일인 경우 업무 종료 알림(예: "🔥 9분 남음!")을 아예 노출하지 않도록 차단 */}
                   {isWeekendOrHoliday ? (
                     <div
-                      className="flex-[1.1] min-w-0 h-full min-h-[42px] sm:min-h-[46px] flex items-center justify-between gap-1 px-2.5 rounded-xl text-[10px] sm:text-[10.5px] font-black shadow-xs relative overflow-hidden backdrop-blur-md bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-400/40 select-none"
+                      className="flex-[1.1] min-w-0 h-full min-h-0 flex items-center justify-between gap-1 px-2.5 rounded-xl text-[10px] sm:text-[10.5px] font-black shadow-xs relative overflow-hidden backdrop-blur-md bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-400/40 select-none"
                       title={`오늘의 학사 일정: ${todayDayType.label} (업무 종료 알림 비활성화)`}
                     >
                       <div className="flex items-center gap-1 min-w-0 truncate">
@@ -1254,7 +1221,7 @@ export const Header: React.FC<HeaderProps> = ({
                     </div>
                   ) : (
                     <div
-                      className={`flex-[1.1] min-w-0 h-full min-h-[42px] sm:min-h-[46px] flex items-center justify-between gap-1 px-2.5 rounded-xl text-[10px] sm:text-[10.5px] font-black shadow-xs relative overflow-hidden backdrop-blur-md transition-all hover:scale-[1.01] active:scale-98 ${workStatus.badgeStyle}`}
+                      className={`flex-[1.1] min-w-0 h-full min-h-0 flex items-center justify-between gap-1 px-2.5 rounded-xl text-[10px] sm:text-[10.5px] font-black shadow-xs relative overflow-hidden backdrop-blur-md transition-all hover:scale-[1.01] active:scale-98 ${workStatus.badgeStyle}`}
                       title={`퇴근 시간: ${workEndTime} (남은 시간: ${workStatus.timeText})`}
                     >
                       <div className="flex items-center gap-1 min-w-0 truncate relative z-10">
@@ -1273,7 +1240,7 @@ export const Header: React.FC<HeaderProps> = ({
                   {/* 4) 🏖️/❄️ 학기별 방학 D-Day 캔디바 (2행 세로 구조로 명칭과 D-day 배지 분리) */}
                   <div
                     onClick={() => onShowToast(`🏖️ [방학 안내] ${vacationInfo.text} (${vacationInfo.semester})`)}
-                    className={`flex-1 min-w-[102px] h-full min-h-[42px] sm:min-h-[46px] flex flex-col justify-center items-center py-1 sm:py-1.5 px-2 rounded-xl shadow-xs transition-all cursor-pointer backdrop-blur-md hover:scale-[1.01] active:scale-98 ${candyBars.vacation.bgClass} text-slate-900 dark:text-slate-200 font-black`}
+                    className={`flex-1 min-w-[102px] h-full min-h-0 flex flex-col justify-center items-center py-1 sm:py-1.5 px-2 rounded-xl shadow-xs transition-all cursor-pointer backdrop-blur-md hover:scale-[1.01] active:scale-98 ${candyBars.vacation.bgClass} text-slate-900 dark:text-slate-200 font-black`}
                     title={`클릭 시 방학 일정 확인 (${vacationInfo.semester})`}
                   >
                     {/* 1행 (상단): 아이콘 + 방학 명칭 단독 표출 */}
@@ -1295,7 +1262,7 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* 📅 계절 테마 캘린더 카드 + 🌙 달의 위상(음력) 아이콘 탑재 (가로 공간 유연 확장 w-[124px] sm:w-[136px]) */}
               <div
-                className={`w-[124px] sm:w-[136px] h-[98px] sm:h-[104px] flex flex-col justify-between py-2 sm:py-2.5 px-2.5 sm:px-3 rounded-[22px] ${seasonTheme.bgClass} shrink-0 select-none cursor-default transition-all duration-300 hover:scale-[1.02] active:scale-98 backdrop-blur-xl box-border shadow-md`}
+                className={`cl-hdr-date w-[120px] h-[84px] flex flex-col justify-between py-1.5 px-2.5 rounded-[20px] ${seasonTheme.bgClass} shrink-0 select-none cursor-default transition-all duration-300 hover:scale-[1.02] active:scale-98 backdrop-blur-xl box-border shadow-md`}
                 title={`${flipYear}년 ${currentDate.getMonth() + 1}월 ${currentDate.getDate()}일 (${DAYS_FULL_EN[currentDate.getDay()]}) • ${seasonTheme.name} 계절 테마 • ${moonPhase.tooltip}`}
               >
                 {/* 1행: [ 📅 2026 ] 캡슐 배지 + 오른쪽: 영어 월 줄임말(OCT) & 계절 아이콘 */}
@@ -1351,15 +1318,63 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
               </div>
 
-              {/* ⌨️ [단축키 안내] 버튼 */}
-              {onOpenShortcuts && (
-                <div className="flex flex-col justify-center items-center gap-1.5 h-full shrink-0">
-                  {/* 🖥 [다른 모니터로] 버튼 (모니터 2대 이상) */}
-                  {onMoveToNextDisplay && (
+              {/* 🎛️ 버튼 묶음 (2줄): 접기 · 창 종료 · 잠금 · 설정 → 단축키 · 다른 모니터 · 창 옮기기 */}
+              <div className="cl-hdr-btns grid grid-rows-2 grid-flow-col gap-1.5 shrink-0" data-hdr-buttons>
+                {onCollapseDashboard && (
+                    <button
+                      type="button"
+                      onClick={onCollapseDashboard}
+                      className="w-8 h-8 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-violet-600 dark:bg-violet-950/50 dark:hover:bg-violet-900/70 dark:text-violet-300 border border-violet-400/40 shadow-xs flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+                      title={`대시보드 접기 (단축키: ${shortcutHint('collapseDashboard')}) · 바탕화면의 루미 문을 누르면 다시 펼쳐져요`}
+                      aria-label="대시보드 접기"
+                    >
+                      <Minimize2 className="w-4 h-4" />
+                    </button>
+                  )}
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event('classin:request-window-close'))}
+                  className="cl-hdr-winclose w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white border border-rose-400/40 shadow-xs flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+                  title="창 종료"
+                  aria-label="창 종료"
+                  data-hdr-win-close
+                >
+                  <X className="w-4 h-4" />
+                </button>
+                {onLockScreen && (
+                  <button
+                    type="button"
+                    onClick={onLockScreen}
+                    className="w-8 h-8 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-600 dark:bg-cyan-950/50 dark:hover:bg-cyan-900/70 dark:text-cyan-300 border border-cyan-400/40 shadow-xs flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+                    title={`화면 잠금 (단축키: ${shortcutHint('lock')})`}
+                  >
+                    <Lock className="w-4 h-4 text-cyan-600 dark:text-cyan-300" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="w-8 h-8 rounded-xl bg-white/80 hover:bg-white text-slate-600 dark:bg-slate-800/80 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 shadow-xs flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+                  title={`환경설정 (단축키: ${shortcutHint('settings')})`}
+                >
+                  <Sliders className="w-4 h-4 text-slate-600 dark:text-slate-300 hover:rotate-12 transition-transform" />
+                </button>
+                {onOpenShortcuts && (
+                  <button
+                    type="button"
+                    onClick={onOpenShortcuts}
+                    className="w-8 h-8 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/70 dark:text-indigo-300 border border-indigo-400/40 shadow-xs flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+                    title={`키보드 단축키 안내 (단축키: ${shortcutHint('help')})`}
+                    aria-label="키보드 단축키 안내"
+                  >
+                    <Keyboard className="w-4 h-4" />
+                  </button>
+                )}
+                {onMoveToNextDisplay && (
                     <button
                       type="button"
                       onClick={onMoveToNextDisplay}
-                      className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:bg-sky-950/50 dark:hover:bg-sky-900/70 dark:text-sky-300 border border-sky-400/40 shadow-xs flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
+                      className="w-8 h-8 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:bg-sky-950/50 dark:hover:bg-sky-900/70 dark:text-sky-300 border border-sky-400/40 shadow-xs flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
                       title="대시보드를 다른 모니터로 옮기기 (누를 때마다 다음 모니터로)"
                       aria-label="다른 모니터로"
                       data-move-display
@@ -1367,38 +1382,11 @@ export const Header: React.FC<HeaderProps> = ({
                       <MonitorUp className="w-4 h-4" />
                     </button>
                   )}
-                  {/* 🚪 [대시보드 접기] 버튼: 루미 문으로 쏙 → 바탕화면 미니 아이콘 */}
-                  {onCollapseDashboard && (
-                    <button
-                      type="button"
-                      onClick={onCollapseDashboard}
-                      className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 text-violet-600 dark:bg-violet-950/50 dark:hover:bg-violet-900/70 dark:text-violet-300 border border-violet-400/40 shadow-xs flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
-                      title={`대시보드 접기 (단축키: ${shortcutHint('collapseDashboard')}) · 바탕화면의 루미 문을 누르면 다시 펼쳐져요`}
-                      aria-label="대시보드 접기"
-                    >
-                      <Minimize2 className="w-4 h-4" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={onOpenShortcuts}
-                    className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/70 dark:text-indigo-300 border border-indigo-400/40 shadow-xs flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
-                    title={`키보드 단축키 안내 (단축키: ${shortcutHint('help')})`}
-                    aria-label="키보드 단축키 안내"
-                  >
-                    <Keyboard className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-
-              {/* 🔒 [화면잠금] & 🎛️ [슬라이더 설정] 버튼: 세로 2단(위/아래) 콤팩트 재배치로 가로 공간 대폭 절약 */}
-              <div className="flex flex-col justify-center items-center gap-1.5 h-full shrink-0">
-                {/* 맨 위: 🖐 창 끌어서 다른 모니터로 (누른 채 끌기 · 또는 한 번 누르고 옮긴 뒤 다시 누르기) */}
                 {onStartMoveWindow && (
                   <button
                     type="button"
                     onPointerDown={onStartMoveWindow}
-                    className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:bg-amber-950/50 dark:hover:bg-amber-900/70 dark:text-amber-300 border border-amber-400/40 shadow-xs flex items-center justify-center cursor-grab active:cursor-grabbing transition-all active:scale-95 shrink-0 touch-none"
+                    className="w-8 h-8 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:bg-amber-950/50 dark:hover:bg-amber-900/70 dark:text-amber-300 border border-amber-400/40 shadow-xs flex items-center justify-center cursor-grab active:cursor-grabbing transition-all active:scale-95 shrink-0 touch-none"
                     title="창 옮기기: 누른 채로 끌면 창이 작게 줄어 따라와요. 원하는 모니터에서 손을 떼면 그 모니터에 원래 크기로 펼쳐져요. (한 번 누르고 옮긴 뒤 다시 눌러도 돼요 · Esc 취소)"
                     aria-label="창을 끌어서 다른 모니터로 옮기기"
                     data-move-window
@@ -1406,37 +1394,42 @@ export const Header: React.FC<HeaderProps> = ({
                     <Move className="w-4 h-4" />
                   </button>
                 )}
-                {/* 위단: 🔒 화면 잠금 아이콘 버튼 */}
-                {onLockScreen && (
-                  <button
-                    type="button"
-                    onClick={onLockScreen}
-                    className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-600 dark:bg-cyan-950/50 dark:hover:bg-cyan-900/70 dark:text-cyan-300 border border-cyan-400/40 shadow-xs flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
-                    title={`화면 잠금 (단축키: ${shortcutHint('lock')})`}
-                  >
-                    <Lock className="w-4 h-4 text-cyan-600 dark:text-cyan-300" />
-                  </button>
-                )}
-
-                {/* 아래단: 🎛️ 메인 환경설정 슬라이더 버튼 */}
-                <button
-                  type="button"
-                  onClick={onOpenSettings}
-                  className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-white/80 hover:bg-white text-slate-600 dark:bg-slate-800/80 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 shadow-xs flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0"
-                  title={`환경설정 (단축키: ${shortcutHint('settings')})`}
-                >
-                  <Sliders className="w-4 h-4 text-slate-600 dark:text-slate-300 hover:rotate-12 transition-transform" />
-                </button>
               </div>
             </div>
           </div>
 
           {/* 2. ➖➖ 선을 기준으로 분리: 상하 여백(my-2 sm:my-2.5)을 주어 여유 공간 확보 ➖➖ */}
-          <div className={`w-full h-[1.5px] ${themeConfig.headerDividerClass || 'bg-slate-200 dark:bg-slate-700/80'} my-2 sm:my-2.5 shrink-0 rounded-full transition-colors`} />
+          <div className={`w-full h-[1.5px] ${themeConfig.headerDividerClass || 'bg-slate-200 dark:bg-slate-700/80'} my-1.5 shrink-0 rounded-full transition-colors`} />
 
           {/* 3. [ 하단 분리 구역: 바로가기 바 (수직 중앙 정렬) ] */}
           <div className="w-full flex items-center justify-between gap-2.5 py-0.5 overflow-x-auto no-scrollbar">
             {/* 좌측: 바로가기 라벨 + 바로가기 칩 버튼 목록 */}
+            {/* 🏫 로고 + 만든 사람 표시 (아래 줄 왼쪽으로 옮겨 헤더 높이를 줄였어요) */}
+            <div className="flex items-center gap-2 shrink-0 pr-2 mr-1 border-r border-slate-200/80 dark:border-white/10" data-hdr-logo>
+              {/* [ 로고 구역 ] 2. [ 하단 ] Class in 로고 (열린 문 + Class in + 숨쉬기 ON 미니 캔디바 배지) */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div
+              className="flex items-center gap-2 transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+              title="Class in 스마트 학급 대시보드"
+              onClick={() => {
+                onShowToast?.('🏫 Class in 스마트 학급 대시보드에 오신 것을 환영합니다!');
+              }}
+            >
+              {/* 글자형 Class in 로고 (워드마크) */}
+              <ClassInWordmark withTeacher />
+            </div>
+
+            {/* 🟢 숨쉬기 모드 미니 캔디바 [ON] 배지 (우측 점 대신 은은하게 반짝이고 어두워지는 캔디바) */}
+            <span
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8.5px] sm:text-[9px] font-black tracking-wider uppercase shadow-2xs border select-none transition-all duration-300 ml-0.5 shrink-0 animate-breathe bg-emerald-500/15 dark:bg-emerald-500/25 border-emerald-400/50 dark:border-emerald-400/60 text-emerald-600 dark:text-emerald-300"
+              title="Class in 대시보드 실시간 활성 상태 (ON)"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
+              <span>ON</span>
+            </span>
+          </div>
+              <OwnerBadge size="xs" />
+            </div>
             <div className="flex items-center gap-2 flex-wrap min-w-0">
               {/* 바로가기 아이콘 라벨 */}
               <div className={`flex items-center gap-1 text-xs font-black px-1 shrink-0 ${themeConfig.headerBookmarkLabelClass || 'text-cyan-600 dark:text-cyan-400'}`}>
